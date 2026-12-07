@@ -29,10 +29,10 @@ impl Array {
         }
     }
     //Function to get the value
-    pub fn get_value(&self,position:usize)->Result<value::Value,u8>{
+    pub fn get_value(&self,position:usize)->Result<value::Value,evaluator_error::ErrorType>{
         //Checking if the position is out of bounds
         if position>=self.positions{
-            return Err(0);
+            return Err(evaluator_error::ErrorType::OutOfBound);
         }
         Ok(self.values[position].clone())
     }

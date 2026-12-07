@@ -1,6 +1,7 @@
 use std::env;
 use std::fs;
-//use std::time::Instant;
+use std::time::Duration;
+use std::time::Instant;
 use crate::lexer_error::LexerError;
 use crate::parser_error::ParserError;
 mod tokens;
@@ -17,22 +18,30 @@ mod array;
 mod calculator;
 mod value_source;
 fn main() {
-    /*
-    Timer for check the time to make an instruction
-    let start = Instant::now();
-    let mut sum: u64 = 0;
-    for i in 0..1000000 {
-        sum += i;
-    }
-    let duration = start.elapsed();
-    */
+    //Obtaining args
     let args: Vec<String> = env::args().collect();
 
+    //Checking len of the args
     if args.len()<2{
         std::process::exit(1);
     }
 
+    //Checking if is a search of version of the interpreter
+    if args.len() == 2 && (args[1] == "-v" || args[1] == "--version"||args[1]=="-V"){
+        println!("{} v{}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    //Getting the file
     let file_route = &args[1];
+
+    //Checking if there is is wanted to show the time of execution
+    let measure_time = args.get(2).map(|arg| arg == "-t" || arg == "--time").unwrap_or(false);
+    //starting timer, if is solicitated
+    let start_time = if measure_time {
+        Some(Instant::now())
+    } else {
+        None
+    };
 
     match fs::read_to_string(file_route) {
         Ok(code) => {
@@ -64,7 +73,10 @@ fn main() {
             std::process::exit(1);
         }
     }
-    //println!("Execution time: {} ns", duration.as_nanos()); // To check the time to make an code
+    if let Some(start)=start_time{
+        let duration=start.elapsed();
+        eprintln!("\nExecution time: {}",format_duration(duration));
+    }
 }
 
 fn show_lexer_error(error:LexerError){
@@ -154,6 +166,28 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         }
         evaluator_error::ErrorType::ArrayNotInicializated { name,position } =>{
             eprintln!("Runtime Error: Position {} in array '{}' is not initialized in line {}",position,name,error.line)
+        }
+        evaluator_error::ErrorType::SymbolRedefined { name } =>{
+            eprintln!("Runtime Error: Tried to redefine symbol {} in line {}",name,error.line)
+        }
+    }
+}
+fn format_duration(duration:Duration)->String{
+    let nanos=duration.as_nanos();
+    if nanos < 1_000 {
+        format!("{} ns", nanos)
+    } else if nanos < 1_000_000 {
+        format!("{:.2} µs", nanos as f64 / 1_000.0)
+    } else if nanos < 1_000_000_000 {
+        format!("{:.2} ms", nanos as f64 / 1_000_000.0)
+    } else {
+        let total_secs = duration.as_secs_f64();
+        if total_secs < 60.0 {
+            format!("{:.2} s", total_secs)
+        } else {
+            let mins = (total_secs / 60.0).floor();
+            let secs = total_secs % 60.0;
+            format!("{} min {:.2} s", mins, secs)
         }
     }
 }

@@ -1,16 +1,14 @@
-use crate::{array, calculator, evaluator_error, node, value::{self}, value_source::{self, ValueSource}, variable::{self, Variable}};
+use crate::{array, calculator, evaluator_error, node, value::{self}, value_source::{self, ValueSource}, variable};
 use std::collections::HashMap;
 use std::io;
 
 //Function to start the evaluation
 pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::EvaluatorError>{
-    //HashMap for the variable
-    let mut variables: HashMap<String, variable::Variable> = HashMap::new();
-    //HashMap for the arrays
-    let mut arrays:HashMap<String,array::Array>=HashMap::new();
+    //Struct for symbols
+    let mut symbols=SymbolTable::new();
     //The stack of the system
     let mut stack:Vec<value::Value>=Vec::new();
-    match evaluate_nodes(nodes,&mut variables,&mut arrays,&mut stack){
+    match evaluate_nodes(nodes,&mut symbols,&mut stack){
         Ok(boolean)=>{
             return Ok(boolean);
         }
@@ -20,7 +18,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     }
 }
 //Function to send the node where it has to go
-fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable::Variable>,arrays:&mut HashMap<String,array::Array>,mut stack:&mut Vec<value::Value>)->Result<bool, evaluator_error::EvaluatorError>{
+fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut Vec<value::Value>)->Result<bool, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
         match node.kind{
@@ -40,22 +38,23 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
 
             }
             node::NodeType::ArrNode {name,positions,kind }=>{
-                //Creation of variable
-                let array:array::Array=array::Array::new( kind,positions.parse::<usize>().unwrap());
-                //Saving the variable at the hashmap for variable
-                arrays.insert(name,array);
+                //Adding array if all good
+                match symbols.add_array(name, kind, positions){
+                    Ok(_) => continue,
+                    Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line }),
+                }
             }
             node::NodeType::VoidNode=>{
                 return Ok(false);
             }
             node::NodeType::Popnode { ide } =>{
-                match pop_traitment(variables, arrays, stack,ide){
+                match pop_traitment(symbols, stack,ide){
                     Ok(_) =>{}
                     Err(error) =>return Err(evaluator_error::EvaluatorError{kind:error,line:node.tokens[0].line}),
                 }
             }
             node::NodeType::Pushnode { .. } =>{
-                match push_traitment(&mut stack, &node.kind, &variables, &arrays){
+                match push_traitment(&mut stack, &node.kind,symbols){
                     Ok(_) => continue,
                     Err(error) => {
                         let err=evaluator_error::EvaluatorError{
@@ -95,14 +94,14 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                 }
                 //Executing instruction in case of true
                 if value.is_a_true(){
-                    match evaluate_nodes(instructions, variables, arrays, stack){
+                    match evaluate_nodes(instructions, symbols, stack){
                         Ok(_) => continue,
                         Err(error) => return Err(error),
                     }
                 }
                 //Executing instruction in case of false
                 else{
-                    match evaluate_nodes(else_instructions, variables, arrays, stack){
+                    match evaluate_nodes(else_instructions, symbols, stack){
                         Ok(_) => continue,
                         Err(error) => return Err(error),
                     }
@@ -129,7 +128,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                 }
                 //Entering a while if the value was a boolean true
                 while value.is_a_true(){
-                    match evaluate_nodes(instructions.clone(), variables, arrays, stack){
+                    match evaluate_nodes(instructions.clone(), symbols, stack){
                         Ok(_) =>{}
                         Err(error) => return Err(error),
                     }
@@ -147,10 +146,11 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
             }
             //Treatment variable creation
             node::NodeType::VarNode { name,kind } => {
-                //Creation of variable
-                let var:variable::Variable=Variable::new(kind);
-                //Saving the variable at the hashmap for variable
-                variables.insert(name,var);
+                //Adding variable
+                match symbols.add_variable(name, kind){
+                    Ok(_) => continue,
+                    Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line }),
+                }
             }
             node::NodeType::ReadNode {format} => {
                 match treatment_read(stack, &format){
@@ -193,7 +193,7 @@ fn print_traitment(stack:&mut Vec<value::Value>)->bool{
     true
 }
 //Function to make the traitment of the push value
-fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,variables:&HashMap<String, variable::Variable>,arrays:&HashMap<String, array::Array>)->Result<bool,evaluator_error::ErrorType>{
+fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     //Checking if we have entered with the correct node to get the atributes
     if let node::NodeType::Pushnode {value} = node {
         //Checking if a literal value
@@ -208,52 +208,33 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,variables:&H
             match ide{
                 //Case is a variable
                 value_source::Identifier::Variable(name) =>{
-                    //Checking if the varible was declared
-                    if !variables.contains_key(name){
-                        //Code for variable do not found
-                        return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() });
-                    }
-                    //Push the value in the variable in the stack
-                    if let Some(variable) = variables.get(name) {
-                        if variable.get_value().is_a_null(){
-                            return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
-                        }
-                        stack.push(variable.get_value());
+                    match symbols.get_variable_value(name){
+                        Ok(value) =>{
+                            if value.is_a_null(){
+                                    return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
+                                }
+                            stack.push(value);
+                            }
+                        Err(error) => return Err(error),
                     }
                     //Code for ok status
                     return Ok(true);
                 }
                 //Case is a array
                 value_source::Identifier::Array { name, position } =>{
-                    //Checking if the array was defined
-                    if !arrays.contains_key(name){
-                        //Code for array do not found
-                        return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
-                    }
-                    //Getting position in the array
-                    let index:usize;
-                    match get_position_array(variables, arrays, &position){
-                        Ok(num) => index=num,
+                    let index:usize=match get_position_array(symbols, &position){
+                        Ok(num) => num,
                         Err(error) => return Err(error),
-                    }
-                    //Push the value in the variable if exists
-                    if let Some(array) = arrays.get(name) {
-                        match array.get_value(index.clone()){
-                            Ok(value)=>{
-                                if value.is_a_null(){
-                                    return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
-                                }
-                                stack.push(value);
-                                return Ok(true);
+                    };
+                    match symbols.get_array_position_value(name, index){
+                        Ok(val) =>{
+                            if val.is_a_null(){
+                                return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
                             }
-                            Err(_)=>{
-                                //Out of bound
-                                return Err(evaluator_error::ErrorType::OutOfBound);
-                            }
+                            stack.push(val);
+                            return Ok(true);
                         }
-                    }
-                    else{
-                        return Err(evaluator_error::ErrorType::InternarError);
+                        Err(error) => return Err(error),
                     }
                 }
             }
@@ -483,7 +464,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
     stack.push(val);
     Ok(true)
 }
-fn pop_traitment(variables:&mut HashMap<String, variable::Variable>,arrays:&mut HashMap<String, array::Array>,stack:&mut Vec<value::Value>,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
+fn pop_traitment(symbols:&mut SymbolTable,stack:&mut Vec<value::Value>,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
     let val = match stack.pop() {
         Some(value) => value,
         None => {
@@ -492,37 +473,26 @@ fn pop_traitment(variables:&mut HashMap<String, variable::Variable>,arrays:&mut 
     };
     match ide{
         value_source::Identifier::Variable(name) =>{
-            if !variables.contains_key(&name){
-                return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() });
+            match symbols.set_variable_value(&name, val){
+                Ok(_) => return Ok(true),
+                Err(error) => return Err(error),
             }
-            let variable:&mut variable::Variable=variables.get_mut(&name).unwrap();
-                if !variable.set_value(val){
-                    return Err(evaluator_error::ErrorType::InvalidValue);
-            }
-            return Ok(true);
         }
         value_source::Identifier::Array { name, position } =>{
-            //Checking if the array was defined
-                if !arrays.contains_key(&name){
-                    //Code for array do not found
-                    return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
-                }
                 //Getting position in the array
-                let index:usize;
-                match get_position_array(variables, arrays, &position){
-                    Ok(num) => index=num,
+                let index:usize=match get_position_array(symbols, &position){
+                    Ok(num) => num,
                     Err(error) => return Err(error),
-                }
-                let array:&mut array::Array=arrays.get_mut(&name).unwrap();
-                match array.set_value(val, index){
-                    Ok(_) =>return Ok(true),
-                    Err(error) =>return Err(error),
+                };
+                match symbols.set_array_position_value(&name, index, val){
+                    Ok(_) => return Ok(true),
+                    Err(error) => return Err(error),
                 }
             }
     }
 }
 //Function to get position
-fn get_position_array(variables:& HashMap<String, variable::Variable>,arrays:& HashMap<String, array::Array>,position: &Box<ValueSource>)->Result<usize,evaluator_error::ErrorType>{
+fn get_position_array(symbols:&mut SymbolTable,position: &Box<ValueSource>)->Result<usize,evaluator_error::ErrorType>{
     match &**position{
         value_source::ValueSource::Literal(val) =>{
             if let value::ValueType::UInt(num)=val.kind{
@@ -535,24 +505,25 @@ fn get_position_array(variables:& HashMap<String, variable::Variable>,arrays:& H
         value_source::ValueSource::Identifier(identifier) =>{
             match identifier{
                 value_source::Identifier::Variable(name) =>{
-                    let val=match variables.get(name){
-                        Some(value) => value.get_value(),
-                        None =>return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
-                    };
-                    if let value::ValueType::UInt(num)=val.kind{
-                        return Ok(num as usize);
-                    }
-                    else{
-                        return Err(evaluator_error::ErrorType::InvalidType);
+                    match symbols.get_variable_value(name){
+                        Ok(value) =>{
+                            if let value::ValueType::UInt(num)=value.kind{
+                                return Ok(num);
+                            }
+                            else{
+                                return Err(evaluator_error::ErrorType::InvalidType);
+                            }
+                        }
+                        Err(error) => return Err(error),
                     }
                 }
                 value_source::Identifier::Array { name, position } =>{
                     //Checking if the array was defined
-                    if !arrays.contains_key(name){
+                    if !symbols.contains_array(name){
                         //Code for array do not found
                         return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
                     }
-                    match get_position_array(variables, arrays, position){
+                    match get_position_array(symbols, position){
                         Ok(num) => return Ok(num),
                         Err(error) => return Err(error),
                     }
@@ -560,4 +531,90 @@ fn get_position_array(variables:& HashMap<String, variable::Variable>,arrays:& H
             }
         }
     }
+}
+
+//Struct for symbol table
+struct SymbolTable{
+    variables: HashMap<String, variable::Variable>,
+    arrays: HashMap<String,array::Array>,
+}
+//Functions for the symbol table
+impl SymbolTable{
+    pub fn new()->Self{
+        Self {
+            variables: HashMap::new(),
+             arrays: HashMap::new() 
+            }
+    }
+    //Checks if the identifier is used for arrays or variable
+    pub fn cointais_identifier(&self,ide:&String)->bool{
+        return self.variables.contains_key(ide)||self.arrays.contains_key(ide);
+    }
+    //Added variable in symbol table
+    pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        let variable=variable::Variable::new(kind);
+        self.variables.insert(name, variable);
+        Ok(true)
+    }
+    //Getting value from a variable
+    pub fn get_variable_value(&mut self,name:&String)->Result<value::Value,evaluator_error::ErrorType>{
+        let variable=match self.variables.get(name){
+            Some(variable) => variable,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        Ok(variable.get_value())
+    }
+    //Putting a value in a variable
+    pub fn set_variable_value(&mut self,name:&String,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
+        let variable=match self.variables.get_mut(name){
+            Some(var) => var,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        if !variable.set_value(val){
+            return Err(evaluator_error::ErrorType::InvalidValue)
+        }
+        Ok(true)
+    }
+
+    //Checking if the array exists
+    pub fn contains_array(&self,arr:&String)->bool{
+        return self.arrays.contains_key(arr);
+    }
+    //Added array in symbol table
+    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:String)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        let array:array::Array=array::Array::new( kind,positions.parse::<usize>().unwrap());
+        self.arrays.insert(name, array);
+        Ok(true)
+    }
+    //Getting value from a array position
+    pub fn get_array_position_value(&self,name:&String,position: usize)->Result<value::Value,evaluator_error::ErrorType>{
+        let array =match self.arrays.get(name){
+            Some(array) => array,
+            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() }),
+        };
+        let value=match array.get_value(position.clone()){
+            Ok(val) => val,
+            Err(error) => return Err(error),
+        };
+        Ok(value)
+    }
+    //Putting a value in a position in an array
+    pub fn set_array_position_value(&mut self,name:&String,position: usize,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
+        let array=match self.arrays.get_mut(name){
+            Some(arr) => arr,
+            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() }),
+        };
+        match array.set_value(val,position){
+            Ok(_) => Ok(true),
+            Err(err) => return Err(err),
+        }
+    }
+
+    
 }

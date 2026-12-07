@@ -16,4 +16,5 @@ pub enum ErrorType{
     InvalidValue,
     VariableNotInicializated{name:String},
     ArrayNotInicializated{name:String,position:usize},
+    SymbolRedefined{name:String}
 }
