@@ -1,0 +1,5 @@
+# In this example, we are going to perform the classic task of printing "Hello World"
+
+
+push "Hello World"; # We push the value we want to print onto the top of the stack
+print; # We print the value at the top of the stack
