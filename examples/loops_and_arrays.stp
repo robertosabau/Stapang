@@ -1,0 +1,42 @@
+# In this example, we are going to initialize an array with 
+# five values and use a loop to print all of them.
+
+# Array declaration
+arr numbers[5] : int;
+
+# Declaration of a variable to store the array index
+var index: uint;
+
+# Array initialization (not the recommended way to do it: {0,-53,10,20,4})
+push 4;
+push 20;
+push 10;
+push -53;
+push 0;
+pop numbers[0];
+pop numbers[1];
+pop numbers[2];
+pop numbers[3];
+pop numbers[4];
+
+# Initialize the index
+push 0;
+pop index;
+
+push true; # Push true to enter the first iteration
+while {
+    # Printing the value at the current index
+    push "\n";
+    push numbers[index];
+    print;
+    print;
+    # Incrementing the index
+    push 1;
+    push index;
+    add;
+    pop index;
+    # Checking if the index is less than or equal to 4
+    push 4;
+    push index;
+    lessEqual;
+}

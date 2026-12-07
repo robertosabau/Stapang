@@ -1,0 +1,55 @@
+# In this example, we are going to read two numbers, store them in two variables,
+# and swap their values using a third variable. Finally, we will print the resulting values.
+
+# Declaration of variables to store the numbers
+var num1 : int;
+var num2 : int;
+var temp : int;
+
+# Reading the first number
+push "Enter a number: ";
+print;
+read int;
+pop num1;
+
+# Reading the second number
+push "Enter another number: ";
+print;
+read int;
+pop num2;
+
+# Printing the initial values
+push "\n";
+push num1;
+push "num1 = ";
+print;
+print;
+print;
+push "\n";
+push num2;
+push "num2 = ";
+print;
+print;
+print;
+
+# Swapping the values
+push num1;
+pop temp;
+push num2;
+pop num1;
+push temp;
+pop num2;
+
+# Printing the resulting values
+push "\n";
+push num1;
+push "num1 = ";
+print;
+print;
+print;
+push "\n";
+push num2;
+push "num2 = ";
+print;
+print;
+print;
