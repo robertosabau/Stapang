@@ -1,0 +1,62 @@
+# In this example, we are going to read two integer numbers and perform
+# the four basic arithmetic operations: addition, subtraction, multiplication, and division.
+
+# Declaration of variables to store the numbers
+var num1 : int;
+var num2 : int;
+
+# Reading the first number
+push "Enter a number: ";
+print;
+read int;
+pop num1;
+
+# Reading the second number
+push "Enter another number: ";
+print;
+read int;
+pop num2;
+
+# Calculate and print the addition (num1+num2)
+push num2;
+push num1;
+add;
+push "Addition: ";
+print;
+print;
+
+# Printing a line break for better readability
+push "\n";
+print;
+
+# Calculate and print the subtraction (num1-num2)
+push num2;
+push num1;
+sub;
+push "Subtraction: ";
+print;
+print;
+
+# Printing a line break for better readability
+push "\n";
+print;
+
+# Calculate and print the multiplication (num1*num2)
+push num2;
+push num1;
+mult;
+push "Multiplication: ";
+print;
+print;
+
+# Printing a line break for better readability
+push "\n";
+print;
+
+# Calculate and print the division (num1/num2)
+push num2;
+push num1;
+div;
+push "Division: ";
+print;
+print;

@@ -1,0 +1,34 @@
+# In this example, we are going to ask the user for an integer and
+# indicate whether the number is positive, negative, or zero.
+
+# Declaration of a variable to store the number
+var num : int;
+
+# Reading the number
+push "Enter a number: ";
+print;
+read int;
+pop num;
+
+# Checking if the number is greater than 0 (number>0)
+push 0;
+push num;
+greater;
+if {
+    push "The number is positive";
+    print;
+}
+else{
+    # Checking if the number is less than 0 (number<0)
+    push 0;
+    push num;
+    less;
+    if{
+        push "The number is negative";
+        print;
+    }
+    else{
+        push "The number is 0";
+        print;
+    }
+}
