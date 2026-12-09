@@ -84,3 +84,34 @@ arr x[9999999999]: int;
 # This declaration is accepted by the interpreter,
 # but the requested allocation cannot be completed.
 ```
+
+## Bug 0x0006 — Unchecked numeric limits
+
+**Status:** Unresolved
+
+### Description
+
+The interpreter allows pass the pre-runtine checks with values that are not correct for the numeric types.
+
+Example:
+
+```
+push 9223372036854775808; # This number is over limit of 64 bits and should not be accepted
+print;
+```
+
+## Bug 0x0007 — False Syntax Error with mod instruction
+
+**Status:** Solved
+
+### Description
+
+The interpreter do not detects mod instruction as a keyword
+
+Example:
+
+```
+push 1;
+push 2;
+mod; # Not detected as keyword
+```

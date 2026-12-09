@@ -60,7 +60,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
             | tokens::TokenType::Sub | tokens::TokenType::Mult | tokens::TokenType::Div
             | tokens::TokenType::Equ | tokens::TokenType::Greater | tokens::TokenType::Less
             | tokens::TokenType::GreaterEqu| tokens::TokenType::LessEqu | tokens::TokenType::Not
-            | tokens::TokenType::And | tokens::TokenType::Or=>{
+            | tokens::TokenType::And | tokens::TokenType::Or| tokens::TokenType::Mod=>{
                 match generic_comprobation(&token.kind.clone(), &mut token, &tokens, &mut index){
                     Ok(node)=>{
                         *index+=1;
