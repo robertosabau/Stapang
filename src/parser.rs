@@ -530,6 +530,8 @@ fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)-
     let mut alternative_node:Vec<node::Node>=Vec::new();
     //Checking if there is an Else for the alternative path
     if *index + 1 < tokens.len()&& tokens[*index + 1].kind == tokens::TokenType::Else{
+        //Added 1 to index to fix an error
+        *index+=1;
         //Checking if there is an open curvy bracket to start  lecture of instruction for the alternative path
         if !check_if_is_token(tokens::TokenType::OCB, token, tokens, index, &mut node_tokens){
             let error=parser_error::ParserError{
