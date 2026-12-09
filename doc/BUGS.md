@@ -46,7 +46,7 @@ Example:
 ```
 push true;
 if {
-    push "Hola";
+    push "Hello";
     print;
 }
 push 5; # This line incorrectly causes a keyword expected error.
@@ -62,7 +62,7 @@ All positive integer literals are interpreted as unsigned integers (`uint`). Con
 
 Example:
 
-```stapang
+```
 push 1;
 push 3;
 sub;
