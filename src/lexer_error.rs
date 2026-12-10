@@ -4,7 +4,7 @@ pub struct LexerError{
 }
 pub enum ErrorType{
     UnclosedString,
-    InvalidCharacter,
-    InvalidIndentifier,
-    InvalidNumber,
+    InvalidCharacter{car:char},
+    InvalidIndentifier{ide:String},
+    InvalidNumber{num:String},
 }

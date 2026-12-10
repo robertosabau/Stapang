@@ -13,7 +13,7 @@ pub fn tokenize(code: String) -> Result<Vec<tokens::Token>, lexer_error::LexerEr
         if c == ' ' || c == '\r' || c == '\t' { index += 1; continue; }
         if is_invalid_caracter(c) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidCharacter, line });
+                kind: lexer_error::ErrorType::InvalidCharacter{car:c}, line });
         }
         if is_special_caracter(c, &mut token_list, line) { index += 1; continue; }
         if is_comentery(c) {
@@ -74,7 +74,7 @@ pub fn tokenize(code: String) -> Result<Vec<tokens::Token>, lexer_error::LexerEr
         if is_keyword(&mut token_list, &name, line) { continue; }
         if contains_invalid_caracter(&name) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidIndentifier, line });
+                kind: lexer_error::ErrorType::InvalidIndentifier{ide: name}, line });
         }
         token_list.push(tokens::Token {
             kind: tokens::TokenType::Ide, line, value: name });
@@ -122,7 +122,7 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
                 list.push(token);
                 return Ok(true);
             }
-            Err(_) => return Err(lexer_error::ErrorType::InvalidNumber),
+            Err(_) => return Err(lexer_error::ErrorType::InvalidNumber{num:text.to_string()}),
         }
     }
     //Checking if can be a float
@@ -137,7 +137,7 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
                 list.push(token);
                 return Ok(true);
             }
-            Err(_) => return Err(lexer_error::ErrorType::InvalidNumber),
+            Err(_) => return Err(lexer_error::ErrorType::InvalidNumber{num:text.to_string()}),
         }
     }
     match text.parse::<i64>(){
@@ -150,7 +150,7 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
             list.push(token);
             return Ok(true);
         }
-        Err(_) => return Err(lexer_error::ErrorType::InvalidNumber),
+        Err(_) => return Err(lexer_error::ErrorType::InvalidNumber{num:text.to_string()}),
     }
 }
 fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{

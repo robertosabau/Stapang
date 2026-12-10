@@ -86,14 +86,14 @@ fn show_lexer_error(error:LexerError){
         lexer_error::ErrorType::UnclosedString=>{
             eprintln!("Syntax Error: Unterminated string in line {}",error.line);
         },
-        lexer_error::ErrorType::InvalidCharacter=>{
-            eprintln!("Syntax Error: Invalid character found in line {}",error.line);
+        lexer_error::ErrorType::InvalidCharacter{car}=>{
+            eprintln!("Syntax Error: Invalid character '{}' found in line {}",car,error.line);
         }
-        lexer_error::ErrorType::InvalidIndentifier=>{
-            eprintln!("Syntax Error: Invalid identifier found in line {}",error.line);
+        lexer_error::ErrorType::InvalidIndentifier{ide}=>{
+            eprintln!("Syntax Error: Invalid identifier \"{}\" found in line {}",ide,error.line);
         }
-        lexer_error::ErrorType::InvalidNumber =>{
-            eprintln!("Syntax Error: Invalid number found in line {}",error.line);
+        lexer_error::ErrorType::InvalidNumber{num} =>{
+            eprintln!("Syntax Error: Invalid number \"{}\" found in line {}",num,error.line);
         }
     }
     eprint!("\x1b[0m");
