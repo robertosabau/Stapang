@@ -117,7 +117,7 @@ fn show_parser_error(error:ParserError){
             eprintln!("Syntax Error: ']' expected in line {}",error.line);
         }
         parser_error::ErrorType::NumberExpected=>{
-            eprintln!("Syntax Error: Number expected in line {}",error.line);
+            eprintln!("Syntax Error: An unsigned number expected in line {}",error.line);
         }
         parser_error::ErrorType::OpenCurvyBrackedExpected=>{
             eprintln!("Syntax Error: '{{' expected in line {}",error.line);
@@ -130,6 +130,9 @@ fn show_parser_error(error:ParserError){
         }
         parser_error::ErrorType::TypeExpected=>{
             eprintln!("Syntax Error: Type expected in line {}",error.line);
+        }
+        parser_error::ErrorType::IdentifierExpected =>{
+            eprintln!("Syntax Error: Identifier expected in line {}",error.line);
         }
     }
     eprint!("\x1b[0m");

@@ -31,7 +31,7 @@ push "Hello; # This triggers the error.
 
 ### Description
 
-This error occurs when a character that is not allowed by the language syntax is detected.
+This error occurs when a character that is not allowed by the language syntax is detected, specifing which caracter is wrong.
 
 Example:
 
@@ -45,7 +45,7 @@ push $; # The character $ triggers the error.
 
 ### Description
 
-This error occurs when an identifier used for a variable or an array contains an invalid character.
+This error occurs when an identifier used for a variable or an array contains an invalid character,specifing which identifier is wrong.
 
 Example:
 
@@ -405,10 +405,23 @@ var x:uint; # This triggers the error.
 
 ### Description
 
-This error occurs when an attempt to set a number that is not valid
+This error occurs when an attempt to set a number that is not valid, specifing which is the problematic number.
 
 Example:
 
 ```stapang
 push 12fbd; # This triggers the error.
+```
+## 0x001D — Type Expected
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when an instruction expects a indentifier but does not find one.
+
+Example:
+
+```stapang
+var : int; # This triggers the error.
 ```

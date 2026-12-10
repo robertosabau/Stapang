@@ -13,4 +13,5 @@ pub enum ErrorType{
     CloseCurvyBrackedExpected,
     ColonExpected,
     TypeExpected,
+    IdentifierExpected,
 }

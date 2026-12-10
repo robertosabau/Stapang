@@ -301,7 +301,7 @@ fn is_var(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
     //Checking if their is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted ,
+            kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
         };
         return Err(error);
@@ -351,7 +351,7 @@ fn is_arr(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
     //Checking if their is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted ,
+            kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
         };
         return Err(error);
@@ -663,7 +663,7 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
     //Checking if is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token,tokens,index,&mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted,
+            kind: parser_error::ErrorType::IdentifierExpected,
             line: token.line,
         };
         return Err(error);
