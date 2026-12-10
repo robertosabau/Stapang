@@ -159,6 +159,7 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
         "pop"=>token_kind=tokens::TokenType::Pop,
         "push"=>token_kind=tokens::TokenType::Push,
         "print"=>token_kind=tokens::TokenType::Print,
+        "println"=>token_kind=tokens::TokenType::Println,
         "if"=>token_kind=tokens::TokenType::If,
         "else"=>token_kind=tokens::TokenType::Else,
         "while"=>token_kind=tokens::TokenType::While,

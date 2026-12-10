@@ -60,7 +60,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
             | tokens::TokenType::Sub | tokens::TokenType::Mult | tokens::TokenType::Div
             | tokens::TokenType::Equ | tokens::TokenType::Greater | tokens::TokenType::Less
             | tokens::TokenType::GreaterEqu| tokens::TokenType::LessEqu | tokens::TokenType::Not
-            | tokens::TokenType::And | tokens::TokenType::Or| tokens::TokenType::Mod=>{
+            | tokens::TokenType::And | tokens::TokenType::Or| tokens::TokenType::Mod|tokens::TokenType::Println=>{
                 match generic_comprobation(&token.kind.clone(), &mut token, &tokens, &mut index){
                     Ok(node)=>{
                         *index+=1;
@@ -234,7 +234,10 @@ fn generic_comprobation(kind: &tokens::TokenType,token:&mut tokens::Token,tokens
     //Match to get witch instruction we have
     match *kind{
         tokens::TokenType::Print=>{
-            node_kind=node::NodeType::PrintNode;
+            node_kind=node::NodeType::PrintNode{ln:false};
+        }
+        tokens::TokenType::Println=>{
+            node_kind=node::NodeType::PrintNode{ln:true};
         }
         tokens::TokenType::Add=>{
             node_kind=node::NodeType::AddNode;

@@ -65,8 +65,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     }
                 }
             }
-            node::NodeType::PrintNode =>{
-                if !print_traitment(&mut stack){
+            node::NodeType::PrintNode{ln} =>{
+                if !print_traitment(&mut stack,&ln){
                     let error=evaluator_error::EvaluatorError{
                         kind:evaluator_error::ErrorType::StackEmpty,
                         line:node.tokens[0].line,
@@ -169,7 +169,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
     Ok(true)
 }
 //Function to make the traitment of the print instruction
-fn print_traitment(stack:&mut Vec<value::Value>)->bool{
+fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool)->bool{
     //Pop of the stack
     let value = match stack.pop() {
         Some(value) => value,
@@ -185,8 +185,11 @@ fn print_traitment(stack:&mut Vec<value::Value>)->bool{
         value::ValueType::Boolean(bool) =>bool.to_string(),
         value::ValueType::Null => return false,
     };
-    //Printing the value that was in ther first position of the stack
-    print!("{}",text);
+    //Printing the value that was in the first position of the stack, with line jump in case is println
+    match jump{
+        true => println!("{}",text),
+        false => print!("{}",text),
+    }
     //Flushing the output buffer
     use std::io::Write;
     std::io::stdout().flush().unwrap();

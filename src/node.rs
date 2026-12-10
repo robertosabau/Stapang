@@ -12,7 +12,7 @@ pub enum NodeType{
     VoidNode, //Node for the case their is not else instruction in the if node
     Popnode {ide:value_source::Identifier}, //Node for Pop instruction
     Pushnode {value:value_source::ValueSource}, //Node for push instruction
-    PrintNode, //Node for print instruction
+    PrintNode{ln:bool}, //Node for print instruction
     IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction
     WhileNode{instructions:Vec<Node>}, //Node for while instruction
     VarNode {name: String,kind:variable::VariableType}, //Node for var instruction

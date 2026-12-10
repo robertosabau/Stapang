@@ -10,6 +10,7 @@ pub enum TokenType{
     Pop, //Take out first element of the Stack
     Push, //Put an element on the of the Stack
     Print, //Print the first element of the Stack
+    Println, //Print the first element of the Stack with an line jump
     If, //Conditional
     Else, //An else situation
     While, //Loop
