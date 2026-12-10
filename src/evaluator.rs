@@ -65,8 +65,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     }
                 }
             }
-            node::NodeType::PrintNode{ln} =>{
-                if !print_traitment(&mut stack,&ln){
+            node::NodeType::PrintNode{ln,newline} =>{
+                if !print_traitment(&mut stack,&ln,&newline){
                     let error=evaluator_error::EvaluatorError{
                         kind:evaluator_error::ErrorType::StackEmpty,
                         line:node.tokens[0].line,
@@ -169,7 +169,11 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
     Ok(true)
 }
 //Function to make the traitment of the print instruction
-fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool)->bool{
+fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->bool{
+    if *jump&&*nl{
+        println!();
+        return true;
+    }
     //Pop of the stack
     let value = match stack.pop() {
         Some(value) => value,

@@ -53,6 +53,7 @@ pub enum TokenType{
     OBR, //Open Bracket
     CBR, //Close Bracket
     COL, //Colon
+    NEL, //Newline
     EOL, // End of Line
 }
 #[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord)]

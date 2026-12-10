@@ -219,78 +219,66 @@ push number;
 push String;
 */
 //Function for all the instruction without parameters
-fn generic_comprobation(kind: &tokens::TokenType,token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
-    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+fn generic_comprobation(
+    kind: &tokens::TokenType,
+    token: &mut tokens::Token,
+    tokens: &Vec<tokens::Token>,
+    index: &mut usize
+) -> Result<node::Node, parser_error::ParserError> {
+    let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     let node_kind;
-    //Checking if the sentence is closed with a semicolon, the end of the sentence
-    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
-         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::SemiColonExpected ,
-            line: token.line,
-        };
-        return Err(error);
-    }
-    //Match to get witch instruction we have
-    match *kind{
-        tokens::TokenType::Print=>{
-            node_kind=node::NodeType::PrintNode{ln:false};
+
+    match *kind {
+        tokens::TokenType::Print => {
+            node_kind = node::NodeType::PrintNode { ln: false, newline: false };
         }
-        tokens::TokenType::Println=>{
-            node_kind=node::NodeType::PrintNode{ln:true};
+        tokens::TokenType::Println => {
+            let mut nl = false;
+
+            if *index + 1 < tokens.len() && tokens[*index + 1].kind == tokens::TokenType::NEL {
+                *index += 1;
+                node_tokens.push(tokens[*index].clone());
+                nl = true;
+            }
+
+            node_kind = node::NodeType::PrintNode { ln: true, newline: nl };
         }
-        tokens::TokenType::Add=>{
-            node_kind=node::NodeType::AddNode;
-        }
-        tokens::TokenType::Sub=>{
-            node_kind=node::NodeType::SubNode;
-        }
-        tokens::TokenType::Mult=>{
-            node_kind=node::NodeType::MultNode;
-        }
-        tokens::TokenType::Mod=>{
-            node_kind=node::NodeType::ModNode;
-        }
-        tokens::TokenType::Div=>{
-            node_kind=node::NodeType::DivNode;
-        }
-        tokens::TokenType::Equ=>{
-            node_kind=node::NodeType::EquNode;
-        }
-        tokens::TokenType::Greater=>{
-            node_kind=node::NodeType::GreaterNode;
-        }
-        tokens::TokenType::Less=>{
-            node_kind=node::NodeType::LessNode;
-        }
-        tokens::TokenType::GreaterEqu=>{
-            node_kind=node::NodeType::GreaterEquNode;
-        }
-        tokens::TokenType::LessEqu=>{
-            node_kind=node::NodeType::LessEquNode;
-        }
-        tokens::TokenType::Not=>{
-            node_kind=node::NodeType::NotNode;
-        }
-        tokens::TokenType::And=>{
-            node_kind=node::NodeType::AndNode;
-        }
-        tokens::TokenType::Or=>{
-            node_kind=node::NodeType::OrNode;
-        }
-        _=>{
-            let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::KeyWorldExpected,
-            line: token.line,
-        };
-        return Err(error);
+        tokens::TokenType::Add => node_kind = node::NodeType::AddNode,
+        tokens::TokenType::Sub => node_kind = node::NodeType::SubNode,
+        tokens::TokenType::Mult => node_kind = node::NodeType::MultNode,
+        tokens::TokenType::Mod => node_kind = node::NodeType::ModNode,
+        tokens::TokenType::Div => node_kind = node::NodeType::DivNode,
+        tokens::TokenType::Equ => node_kind = node::NodeType::EquNode,
+        tokens::TokenType::Greater => node_kind = node::NodeType::GreaterNode,
+        tokens::TokenType::Less => node_kind = node::NodeType::LessNode,
+        tokens::TokenType::GreaterEqu => node_kind = node::NodeType::GreaterEquNode,
+        tokens::TokenType::LessEqu => node_kind = node::NodeType::LessEquNode,
+        tokens::TokenType::Not => node_kind = node::NodeType::NotNode,
+        tokens::TokenType::And => node_kind = node::NodeType::AndNode,
+        tokens::TokenType::Or => node_kind = node::NodeType::OrNode,
+        _ => {
+            return Err(parser_error::ParserError {
+                kind: parser_error::ErrorType::KeyWorldExpected,
+                line: token.line,
+            });
         }
     }
+
+    if !check_if_is_token(tokens::TokenType::EOL, token, tokens, index, &mut node_tokens) {
+        return Err(parser_error::ParserError {
+            kind: parser_error::ErrorType::SemiColonExpected,
+            line: token.line,
+        });
+    }
+
     node_tokens.push(tokens[*index].clone());
-    node=node::Node{
+
+    node = node::Node {
         kind: node_kind,
         tokens: node_tokens,
     };
+
     Ok(node)
 }
 /*

@@ -187,6 +187,7 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
         "bool"=>token_kind=tokens::TokenType::BoolType,
         "str"=>token_kind=tokens::TokenType::StrType,
         "any"=>token_kind=tokens::TokenType::AnyType,
+        "newline"=>token_kind=tokens::TokenType::NEL,
         _=> return false,
     }
     let token=tokens::Token{
