@@ -80,6 +80,7 @@ fn main() {
 }
 
 fn show_lexer_error(error:LexerError){
+    eprint!("\x1b[31m\n");
     match error.kind{
         lexer_error::ErrorType::UnclosedString=>{
             eprintln!("Syntax Error: Unterminated string in line {}",error.line);
@@ -96,6 +97,7 @@ fn show_lexer_error(error:LexerError){
     }
 }
 fn show_parser_error(error:ParserError){
+    eprint!("\x1b[31m\n");
     match error.kind{
         parser_error::ErrorType::KeyWorldExpected=>{
             eprintln!("Syntax Error: Keyword expected in line {}",error.line);
@@ -130,6 +132,7 @@ fn show_parser_error(error:ParserError){
     }
 }
 fn show_evaluator_error(error:evaluator_error::EvaluatorError){
+    eprint!("\x1b[31m\n");
     match error.kind {
         evaluator_error::ErrorType::BooleanExpected=>{
             eprintln!("Runtime Error: Boolean value expected at the top of the stack in line {}",error.line);
