@@ -30,9 +30,9 @@ Stapang is an interpreted, strongly typed, stack-based programming language. All
 
 ## 2.1. How to get Stapang
 
-To install Stapang, you first need to have Rust and Cargo installed. You can download and install them from the [official Rust website](https://rust-lang.org/install). Cargo is included in the Rust installation, so you do not need to install it separately.
+To install Stapang, you first need to have Rust and Cargo installed. You can download and install them from the [official Rust website](https://rust-lang.org/install). Cargo is included with the Rust installation, so you do not need to install it separately.
 
-Once you have installed them, execute the following command:
+Once Rust and Cargo are installed, execute the following command:
 
 ```bash
 cargo install --git https://github.com/robertosabau/Stapang
@@ -40,9 +40,25 @@ cargo install --git https://github.com/robertosabau/Stapang
 
 This command downloads the source code from the repository, compiles it, and installs the Stapang executable on your computer.
 
-Once the installation is complete, you can run Stapang from any directory, provided that Cargo's binary directory is included in your system's PATH.
+If you want to install a specific version, you can use the following command:
 
-**Note:** Stapang source files are plain text files, so any text editor can be used to create them. However, using the `.sp` extension is recommended to identify Stapang source files.
+```bash
+cargo install --git https://github.com/robertosabau/Stapang --tag vVersion_Number
+```
+
+**Note:** Replace `Version_Number` with the version number you want to install.
+
+For example, to install version `0.1.0`, use:
+
+```bash
+cargo install --git https://github.com/robertosabau/Stapang --tag v0.1.0
+```
+
+Alternatively, you can clone the repository, inspect the source code, and compile the project manually according to your preferences.
+
+Once the installation is complete, you can run Stapang from any directory, provided that Cargo's binary directory is included in your system's `PATH`.
+
+**Note:** Stapang source files are plain text files, so any text editor can be used to create them. However, using the `.stp` extension is recommended to identify Stapang source files.
 
 ### 2.2. Basic Syntax
 
