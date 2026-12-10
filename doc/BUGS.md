@@ -115,3 +115,18 @@ push 1;
 push 2;
 mod; # Not detected as keyword
 ```
+## Bug 0x0008 — Overflow not detected
+
+**Status:** Unresolved
+
+### Description
+
+The interpreter do not detects overflow when it happens
+
+Example:
+
+```
+push 1;
+push 9223372036854775807;
+add; # Should launch an error
+```
