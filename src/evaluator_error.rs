@@ -16,5 +16,6 @@ pub enum ErrorType{
     InvalidValue,
     VariableNotInicializated{name:String},
     ArrayNotInicializated{name:String,position:usize},
-    SymbolRedefined{name:String}
+    SymbolRedefined{name:String},
+    AritmeticOverflow{operator:String,num1:String,num2:String}
 }

@@ -276,7 +276,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Substraction
@@ -286,7 +286,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //multiplication
@@ -296,7 +296,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Dividiton
@@ -329,7 +329,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //OR
@@ -339,7 +339,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Equal
@@ -349,7 +349,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Bigger
@@ -359,7 +359,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //lower
@@ -368,8 +368,8 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                     Ok(value) =>{
                         return_value=value;
                     }
-                    Err(_) =>{
-                            return Err(evaluator_error::ErrorType::InvalidType);
+                    Err(err) =>{
+                            return Err(err);
                     }
                 }
             }
@@ -380,7 +380,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //lower or equal
@@ -390,7 +390,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             _=>{
@@ -405,7 +405,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                 return_value=value;
             }
             //Returning code for invalid type
-            Err(_) => return Err(evaluator_error::ErrorType::InternarError),
+            Err(err) => return Err(err),
         }
     }
     //Putting the value at the stack to have it

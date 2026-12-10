@@ -117,7 +117,7 @@ mod; # Not detected as keyword
 ```
 ## Bug 0x0008 — Overflow not detected
 
-**Status:** Unresolved
+**Status:** Solved
 
 ### Description
 

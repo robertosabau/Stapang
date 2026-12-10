@@ -15,10 +15,16 @@ pub fn addition(val1:&value::Value,val2:&value::Value)->Result<value::Value,eval
                     return Err(evaluator_error::ErrorType::InternarError);
                 }
                 Pair::UIntegers(num1, num2) => {
-                    return Ok(value::Value::set_as_uint(num1+num2));
+                    match num1.checked_add(num2){
+                        Some(num) => return Ok(value::Value::set_as_uint(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"+".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
                 Pair::Integers(num1,num2) =>{
-                    return Ok(value::Value::set_as_int(num1+num2));
+                    match num1.checked_add(num2){
+                        Some(num) => return Ok(value::Value::set_as_int(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"+".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
             }
         }
@@ -41,10 +47,16 @@ pub fn subtraction(val1:&value::Value,val2:&value::Value)->Result<value::Value,e
                     return Err(evaluator_error::ErrorType::InternarError);
                 }
                 Pair::UIntegers(num1, num2) => {
-                    return Ok(value::Value::set_as_uint(num1-num2));
+                    match num1.checked_sub(num2){
+                        Some(num) => return Ok(value::Value::set_as_uint(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"-".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
                 Pair::Integers(num1,num2) =>{
-                    return Ok(value::Value::set_as_int(num1-num2));
+                    match num1.checked_sub(num2){
+                        Some(num) => return Ok(value::Value::set_as_int(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"-".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
             }
         }
@@ -67,10 +79,16 @@ pub fn multiply(val1:&value::Value,val2:&value::Value)->Result<value::Value,eval
                     return Err(evaluator_error::ErrorType::InternarError);
                 }
                 Pair::UIntegers(num1, num2) => {
-                    return Ok(value::Value::set_as_uint(num1*num2));
+                    match num1.checked_mul(num2){
+                        Some(num) => return Ok(value::Value::set_as_uint(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"*".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
                 Pair::Integers(num1,num2) =>{
-                    return Ok(value::Value::set_as_int(num1*num2));
+                    match num1.checked_mul(num2){
+                        Some(num) => return Ok(value::Value::set_as_int(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"*".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
             }
         }
@@ -99,13 +117,19 @@ pub fn divide(val1:&value::Value,val2:&value::Value)->Result<value::Value,evalua
                     if num2==0{
                         return Err(evaluator_error::ErrorType::DivisionByZero);
                     }
-                    return Ok(value::Value::set_as_uint(num1/num2));
+                    match num1.checked_div(num2){
+                        Some(num) => return Ok(value::Value::set_as_uint(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"/".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
                 Pair::Integers(num1,num2) =>{
                     if num2==0{
                         return Err(evaluator_error::ErrorType::DivisionByZero);
                     }
-                    return Ok(value::Value::set_as_int(num1/num2));
+                    match num1.checked_div(num2){
+                        Some(num) => return Ok(value::Value::set_as_int(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"/".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
             }
         }
@@ -134,13 +158,19 @@ pub fn module(val1:&value::Value,val2:&value::Value)->Result<value::Value,evalua
                     if num2==0{
                         return Err(evaluator_error::ErrorType::DivisionByZero);
                     }
-                    return Ok(value::Value::set_as_uint(num1%num2));
+                    match num1.checked_div(num2){
+                        Some(num) => return Ok(value::Value::set_as_uint(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"%".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
                 Pair::Integers(num1,num2) =>{
                     if num2==0{
                         return Err(evaluator_error::ErrorType::DivisionByZero);
                     }
-                    return Ok(value::Value::set_as_int(num1%num2));
+                    match num1.checked_div(num2){
+                        Some(num) => return Ok(value::Value::set_as_int(num)),
+                        None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"%".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
+                    }
                 }
             }
         }
