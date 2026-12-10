@@ -174,18 +174,11 @@ fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usiz
         tokens::TokenType::False =>{
             node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_false())}
         },
-        tokens::TokenType::Num=>{
-            if token.value.contains("."){
-                node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))}
-            }
-            else{
-                let num=token.value.clone().parse::<i64>().unwrap();
-                if num<0{
-                    node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_int(num))};
-                }
-                else{
-                    node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_uint(usize::try_from(num).unwrap()))};
-                }
+        tokens::TokenType::Num{ref num_kind}=>{
+            match num_kind{
+                tokens::NumberType::Uint => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))},
+                tokens::NumberType::Int => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))},
+                tokens::NumberType::Float => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))},
             }
         }
         tokens::TokenType::Str=>{
@@ -353,7 +346,7 @@ fn is_arr(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let name:String;
-    let num:String;
+    let num:Box<value_source::ValueSource>;
     let mut kind=variable::VariableType::Any;
     //Checking if their is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
@@ -373,14 +366,10 @@ fn is_arr(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
         return Err(error);
     };
     //Checking if there is the number of the positions of the array
-    if !check_if_is_token(tokens::TokenType::Num,token,tokens,index,&mut node_tokens){
-        let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::NumberExpected,
-            line: token.line,
-        };
-        return Err(error);
+    match get_position_array(token, tokens, index, &mut node_tokens){
+        Ok(pos) =>num=pos,
+        Err(error) => return Err(error),
     }
-    num=token.value.clone();
     //Checking if there is the closing bracked
     if !check_if_is_token(tokens::TokenType::CBR,token,tokens,index,&mut node_tokens){
         let error=parser_error::ParserError{
@@ -636,7 +625,7 @@ fn there_is_a_value(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
     }
     //Checking if the tokens is a value can you get
     match token.kind{
-        TokenType::Num|TokenType::Ide|TokenType::True|TokenType::False|TokenType::Str=>return true,
+        TokenType::Num{..}|TokenType::Ide|TokenType::True|TokenType::False|TokenType::Str=>return true,
         _=>return false,
     }
 }
@@ -707,16 +696,23 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
 
 }
 //Function to get position in a array
-fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
-    //Checking if there is the number of the position in the array
-    if !check_if_is_token(tokens::TokenType::Num,token,tokens,index,&mut node_tokens){
+fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
+    //Checking if there is a token
+    if !there_is_a_token(token, tokens, index, node_tokens) {
+        let error = parser_error::ParserError {
+            kind: parser_error::ErrorType::NumberExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    //Checking if is not a number
+    if !matches!(token.kind,tokens::TokenType::Num {.. }){
         *index-=1;
         //Checking if is an identifiier
         match get_identifier(token, tokens, index, node_tokens){
             Ok(identifier) => return Ok(Box::new(value_source::ValueSource::Identifier(identifier))),
             Err(error) => return Err(error),
         }
-        
     }
     //Checking if is a valid number 
     match token.value.parse::<usize>(){

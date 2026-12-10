@@ -584,11 +584,14 @@ impl SymbolTable{
         return self.arrays.contains_key(arr);
     }
     //Added array in symbol table
-    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:String)->Result<bool,evaluator_error::ErrorType>{
+    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:Box<value_source::ValueSource>)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
-        let array:array::Array=array::Array::new( kind,positions.parse::<usize>().unwrap());
+        let array=match get_position_array(&mut *self, &positions){
+            Ok(pos) => array::Array::new(kind,pos),
+            Err(error) => return Err(error),
+        };
         self.arrays.insert(name, array);
         Ok(true)
     }

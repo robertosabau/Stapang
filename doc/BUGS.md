@@ -54,7 +54,7 @@ push 5; # This line incorrectly causes a keyword expected error.
 
 ## Bug 0x0004 — Unsigned Integer Underflow During Subtraction
 
-**Status:** Unresolved
+**Status:** Solved
 
 ### Description
 
@@ -63,8 +63,8 @@ All positive integer literals are interpreted as unsigned integers (`uint`). Con
 Example:
 
 ```
-push 1;
 push 3;
+push 1;
 sub;
 print; # This prints 18446744073709551614 instead of -2.
 ```

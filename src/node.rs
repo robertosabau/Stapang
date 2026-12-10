@@ -16,7 +16,7 @@ pub enum NodeType{
     IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction
     WhileNode{instructions:Vec<Node>}, //Node for while instruction
     VarNode {name: String,kind:variable::VariableType}, //Node for var instruction
-    ArrNode {name: String,positions:String,kind:variable::VariableType},//Node for arr instruction
+    ArrNode {name: String,positions:Box<value_source::ValueSource>,kind:variable::VariableType},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction

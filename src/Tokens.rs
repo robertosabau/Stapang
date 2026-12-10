@@ -6,7 +6,6 @@ pub struct Token{
 }
 #[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TokenType{
-    Void=0,
     //Keyworlds instructions
     Pop, //Take out first element of the Stack
     Push, //Put an element on the of the Stack
@@ -36,7 +35,7 @@ pub enum TokenType{
     Or, //OR
     //Values
     Ide, //Variable
-    Num, //Number
+    Num{num_kind:NumberType}, //Number
     Str, //String
     //Types
     FloatType, //Type for float numbers
@@ -54,4 +53,10 @@ pub enum TokenType{
     CBR, //Close Bracket
     COL, //Colon
     EOL, // End of Line
+}
+#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum NumberType{
+    Uint,
+    Int,
+    Float
 }

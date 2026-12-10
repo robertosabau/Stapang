@@ -88,11 +88,8 @@ fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize
         ']'=>tokens::TokenType::CBR,
         ';'=>tokens::TokenType::EOL,
         ':'=>tokens::TokenType::COL,
-        _=>tokens::TokenType::Void,
+        _=>return false,
     };
-    if token_kind==tokens::TokenType::Void  {
-        return false;
-    }
     let token = tokens::Token {
         kind: token_kind,
         line: _line,                    
@@ -105,18 +102,47 @@ fn is_comentery(car: char)->bool{
     return car=='#';
 }
 fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
-     match text.parse::<f64>() {
-        Ok(_) => {
-            let token = tokens::Token {
-            kind: tokens::TokenType::Num,
-            line: _line,                    
-            value: text.clone(),
+    if text.ends_with('u'){
+        let number = &text[..text.len()-1];
+        match number.parse::<usize>(){
+            Ok(_)=>{
+                let token=tokens::Token{
+                    kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Uint },
+                    line:_line,
+                    value:number.to_string()
+                };
+                list.push(token);
+                return true;
+            }
+            Err(_) => return false,
+        }
+    }
+    if text.contains('.'){
+        match text.parse::<f64>(){
+            Ok(_)=>{
+                let token=tokens::Token{
+                    kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Float },
+                    line:_line,
+                    value:text.clone()
+                };
+                list.push(token);
+                return true;
+            }
+            Err(_) => return false,
+        }
+    }
+    match text.parse::<i64>(){
+        Ok(_)=>{
+            let token=tokens::Token{
+                kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Int },
+                line:_line,
+                value:text.clone()
             };
             list.push(token);
             return true;
-        },
+        }
         Err(_) => return false,
-    };
+    }
 }
 fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
     let token_kind:tokens::TokenType;
