@@ -5,5 +5,6 @@ pub struct LexerError{
 pub enum ErrorType{
     UnclosedString,
     InvalidCharacter,
-    InvalidIndentifier
+    InvalidIndentifier,
+    InvalidNumber,
 }

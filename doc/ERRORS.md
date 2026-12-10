@@ -399,3 +399,16 @@ Example:
 var x:int;
 var x:uint; # This triggers the error.
 ```
+## 0x001C — Invalid Number
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when an attempt to set a number that is not valid
+
+Example:
+
+```stapang
+push 12fbd; # This triggers the error.
+```

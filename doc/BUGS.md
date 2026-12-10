@@ -87,7 +87,7 @@ arr x[9999999999]: int;
 
 ## Bug 0x0006 — Unchecked numeric limits
 
-**Status:** Unresolved
+**Status:** Solved
 
 ### Description
 

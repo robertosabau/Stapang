@@ -90,6 +90,9 @@ fn show_lexer_error(error:LexerError){
         lexer_error::ErrorType::InvalidIndentifier=>{
             eprintln!("Syntax Error: Invalid identifier found in line {}",error.line);
         }
+        lexer_error::ErrorType::InvalidNumber =>{
+            eprintln!("Syntax Error: Invalid number found in line {}",error.line);
+        }
     }
 }
 fn show_parser_error(error:ParserError){
