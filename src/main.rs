@@ -22,7 +22,8 @@ fn main() {
     let args: Vec<String> = env::args().collect();
 
     //Checking len of the args
-    if args.len()<2{
+    if args.len() < 2 {
+        eprintln!("Usage: {} <file> [-t | --time]", env!("CARGO_PKG_NAME").to_lowercase());
         std::process::exit(1);
     }
 
@@ -69,8 +70,8 @@ fn main() {
             }
         };}
         Err(error) => {
-            eprintln!("Has ocurred an error: {}",error);
-            std::process::exit(1);
+            eprintln!("\x1b[31m\nError reading file: {}\x1b[0m", error);
+        std::process::exit(1);
         }
     }
     if let Some(start)=start_time{
@@ -95,6 +96,7 @@ fn show_lexer_error(error:LexerError){
             eprintln!("Syntax Error: Invalid number found in line {}",error.line);
         }
     }
+    eprint!("\x1b[0m");
 }
 fn show_parser_error(error:ParserError){
     eprint!("\x1b[31m\n");
@@ -130,6 +132,7 @@ fn show_parser_error(error:ParserError){
             eprintln!("Syntax Error: Type expected in line {}",error.line);
         }
     }
+    eprint!("\x1b[0m");
 }
 fn show_evaluator_error(error:evaluator_error::EvaluatorError){
     eprint!("\x1b[31m\n");
@@ -177,6 +180,7 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
             eprintln!("Runtime Error: Tried to redefine symbol {} in line {}",name,error.line)
         }
     }
+    eprint!("\x1b[0m");
 }
 fn format_duration(duration:Duration)->String{
     let nanos=duration.as_nanos();
