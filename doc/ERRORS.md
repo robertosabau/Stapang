@@ -223,7 +223,7 @@ if { # This triggers the error.
 
 ### Description
 
-This error occurs when an instruction attempts to retrieve a value from the stack, but the stack is empty.
+This error occurs when an instruction attempts to retrieve a value from the stack, but the stack is empty. It indicates how many was expected to take the instruction and how many take it out
 
 Example:
 

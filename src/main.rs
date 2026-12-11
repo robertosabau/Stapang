@@ -143,8 +143,13 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::BooleanExpected=>{
             eprintln!("Runtime Error: Boolean value expected at the top of the stack in line {}",error.line);
         }
-        evaluator_error::ErrorType::StackEmpty =>{
-            eprintln!("Runtime Error: Attempted to retrieve a value from an empty stack in line {}",error.line)
+        evaluator_error::ErrorType::StackEmpty{expected,found} =>{
+            if expected==1{
+                eprintln!("Runtime Error: Expected {} value in the stack but found only {} in line {}",expected,found,error.line)
+            }
+            else{
+                eprintln!("Runtime Error: Expected {} values in the stack but found only {} in line {}",expected,found,error.line)
+            }
         }
         evaluator_error::ErrorType::VariableNotDefined { name } =>{
             eprintln!("Runtime Error: Variable '{}' is not defined in line {}",name,error.line)

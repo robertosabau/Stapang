@@ -66,12 +66,15 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
             }
             node::NodeType::PrintNode{ln,newline} =>{
-                if !print_traitment(&mut stack,&ln,&newline){
-                    let error=evaluator_error::EvaluatorError{
-                        kind:evaluator_error::ErrorType::StackEmpty,
-                        line:node.tokens[0].line,
-                    };
-                    return Err(error);
+                match print_traitment(&mut stack,&ln,&newline){
+                    Ok(_) => {},
+                    Err(err) =>{ 
+                        let error=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line,
+                        };
+                        return Err(error);
+                    },
                 }
             },
             node::NodeType::IfNode { instructions,else_instructions } =>{
@@ -80,7 +83,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     Some(value) => value,
                     None =>{
                             return Err(evaluator_error::EvaluatorError {
-                                kind: evaluator_error::ErrorType::StackEmpty,
+                                kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
                             });
                     } 
@@ -113,7 +116,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     Some(value) => value,
                     None =>{
                             return Err(evaluator_error::EvaluatorError {
-                                kind: evaluator_error::ErrorType::StackEmpty,
+                                kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
                             });
                         
@@ -137,7 +140,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                         Some(value) => value,
                         None =>{
                             return Err(evaluator_error::EvaluatorError {
-                                kind: evaluator_error::ErrorType::StackEmpty,
+                                kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
                             });
                         } 
@@ -169,16 +172,16 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
     Ok(true)
 }
 //Function to make the traitment of the print instruction
-fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->bool{
+fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->Result<bool,evaluator_error::ErrorType>{
     if *jump&&*nl{
         println!();
-        return true;
+        return Ok(true);
     }
     //Pop of the stack
     let value = match stack.pop() {
         Some(value) => value,
         None => {
-            return false;
+            return Ok(false);
         }
     };
     let text=match value.kind{
@@ -187,7 +190,7 @@ fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->bool{
         value::ValueType::Int(num) =>num.to_string(),
         value::ValueType::UInt(num) =>num.to_string(),
         value::ValueType::Boolean(bool) =>bool.to_string(),
-        value::ValueType::Null => return false,
+        value::ValueType::Null => return Ok(false),
     };
     //Printing the value that was in the first position of the stack, with line jump in case is println
     match jump{
@@ -197,7 +200,7 @@ fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->bool{
     //Flushing the output buffer
     use std::io::Write;
     std::io::stdout().flush().unwrap();
-    true
+    Ok(true)
 }
 //Function to make the traitment of the push value
 fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
@@ -263,7 +266,10 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
     let val1 = match stack.pop() {
         Some(value) => value,
         None => {
-            return Err(evaluator_error::ErrorType::StackEmpty);
+            if *node==node::NodeType::NotNode{
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
+            }
+            return Err(evaluator_error::ErrorType::StackEmpty{expected:2,found:0});
         }
     };
     if *node!=node::NodeType::NotNode{
@@ -271,7 +277,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
             Some(value) => value,
             None => {
                 //Code for error of not element in stack
-                return Err(evaluator_error::ErrorType::StackEmpty);
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:2,found:1});
             }
         };
         //Match to make the operation
@@ -475,7 +481,7 @@ fn pop_traitment(symbols:&mut SymbolTable,stack:&mut Vec<value::Value>,ide:value
     let val = match stack.pop() {
         Some(value) => value,
         None => {
-                return Err(evaluator_error::ErrorType::StackEmpty);
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
         }
     };
     match ide{

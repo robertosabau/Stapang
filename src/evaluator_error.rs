@@ -4,7 +4,7 @@ pub struct EvaluatorError{
 }
 pub enum ErrorType{
     BooleanExpected,
-    StackEmpty,
+    StackEmpty{expected:u8,found:u8},
     VariableNotDefined{name:String},
     ArrayNotDefined{name:String},
     InternarError,
