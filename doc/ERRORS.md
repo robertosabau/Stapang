@@ -412,7 +412,7 @@ Example:
 ```stapang
 push 12fbd; # This triggers the error.
 ```
-## 0x001D — Type Expected
+## 0x001D — Identifier Expected
 
 **Type:** Syntax Error
 
