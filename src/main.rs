@@ -190,6 +190,8 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::AritmeticOverflow { operator, num1, num2 } => {
             eprintln!("Runtime Error: Found an aritmetic overflow in line {} caused by for {} {} {}",error.line,num1,operator,num2)
         }
+        evaluator_error::ErrorType::MemoryAllocationFailed { byte } =>{
+            eprintln!("Runtime Error: Failed to allocate {} bytes in line {}",byte,error.line)}
     }
     eprint!("\x1b[0m");
 }

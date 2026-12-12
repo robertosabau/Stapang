@@ -418,10 +418,23 @@ push 12fbd; # This triggers the error.
 
 ### Description
 
-This error occurs when an instruction expects a indentifier but does not find one.
+This error occurs when an instruction expects an indentifier but does not find one.
 
 Example:
 
 ```stapang
 var : int; # This triggers the error.
+```
+## 0x001F — Memory Allocation Failed
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when an instruction requests memory but it cannot be obtained.
+
+Example:
+
+```stapang
+arr x[9999999999]:int; # This triggers the error.
 ```

@@ -7,13 +7,20 @@ pub struct Array{
 }
 impl Array {
     //Constructor of a Array
-    pub fn new(kind:variable::VariableType,position:usize)->Self{
-        Self { 
-            kind,
-            values:vec![value::Value::set_as_null();
-            position],
-            positions:position,
-        }
+    pub fn new(kind:variable::VariableType,position:usize)->Result<Array, evaluator_error::ErrorType>{
+        let mut values: Vec<value::Value> = Vec::new();
+        let bytes = position.checked_mul(std::mem::size_of::<value::Value>()).ok_or(evaluator_error::ErrorType::MemoryAllocationFailed {byte: usize::MAX});
+        match values.try_reserve_exact(position) {
+            Ok(_) => {
+                values.resize(position, value::Value::set_as_null());
+                Ok(Self {
+                    kind,
+                    values,
+                    positions: position,
+                })
+            },
+            Err(_) => Err(evaluator_error::ErrorType::MemoryAllocationFailed {byte:bytes?}),
+    }
     }//Function to set the value in a save way
     pub fn set_value(&mut self,value:value::Value,position:usize)->Result<bool,evaluator_error::ErrorType>{
         if position>=self.positions{

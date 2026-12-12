@@ -602,7 +602,11 @@ impl SymbolTable{
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
         let array=match get_position_array(&mut *self, &positions){
-            Ok(pos) => array::Array::new(kind,pos),
+            Ok(pos) => {
+                match array::Array::new(kind,pos){
+                    Ok(ar) => ar,
+                    Err(err) => return Err(err),
+                }},
             Err(error) => return Err(error),
         };
         self.arrays.insert(name, array);
