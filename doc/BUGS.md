@@ -71,7 +71,7 @@ print; # This prints 18446744073709551614 instead of -2.
 
 ## Bug 0x0005 — Array Size Exceeds Available Allocation Limits
 
-**Status:** Unresolved
+**Status:** Solved
 
 ### Description
 
