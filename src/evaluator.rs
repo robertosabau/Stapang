@@ -167,6 +167,18 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     }
                 }
             }
+            node::NodeType::Copynode { ide } =>{
+                match copy_traitment(stack, ide, symbols){
+                    Ok(_) =>{},
+                    Err(err) =>{
+                        let err=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line
+                        };
+                        return Err(err);
+                    },
+                }
+            }
         }
     }
     Ok(true)
@@ -202,7 +214,35 @@ fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->Result<boo
     std::io::stdout().flush().unwrap();
     Ok(true)
 }
-//Function to make the traitment of the push value
+//Function to make the traitment of the copy instruction
+fn copy_traitment(stack:&mut Vec<value::Value>,ide:value_source::Identifier,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
+    let val = match stack.last() {
+        Some(value) => value,
+        None => {
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
+        }
+    };
+    match ide{
+        value_source::Identifier::Variable(name) =>{
+            match symbols.set_variable_value(&name, val.clone()){
+                Ok(_) => return Ok(true),
+                Err(error) => return Err(error),
+            }
+        }
+        value_source::Identifier::Array { name, position } =>{
+                //Getting position in the array
+                let index:usize=match get_position_array(symbols, &position){
+                    Ok(num) => num,
+                    Err(error) => return Err(error),
+                };
+                match symbols.set_array_position_value(&name, index, val.clone()){
+                    Ok(_) => return Ok(true),
+                    Err(error) => return Err(error),
+                }
+            }
+    }
+}
+//Function to make the traitment of the push instruction
 fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     //Checking if we have entered with the correct node to get the atributes
     if let node::NodeType::Pushnode {value} = node {

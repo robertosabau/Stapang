@@ -11,6 +11,7 @@ pub struct Node{
 pub enum NodeType{
     VoidNode, //Node for the case their is not else instruction in the if node
     Popnode {ide:value_source::Identifier}, //Node for Pop instruction
+    Copynode {ide:value_source::Identifier}, //Node for copy instruction
     Pushnode {value:value_source::ValueSource}, //Node for push instruction
     PrintNode{ln:bool,newline:bool}, //Node for print instruction
     IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction

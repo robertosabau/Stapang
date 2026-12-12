@@ -26,8 +26,8 @@ pub fn parsing(tokens: Vec<tokens::Token>)->Result<Vec<node::Node>, parser_error
 //Function to generate a node for instructions
 fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut index: &mut usize)->Result<node::Node, parser_error::ParserError>{
     match token.kind{
-            tokens::TokenType::Pop=>{
-                match is_pop(&mut token,&tokens,&mut index){
+            tokens::TokenType::Pop|TokenType::Copy=>{
+                match is_pop_or_copy(&mut token,&tokens,&mut index){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -125,7 +125,8 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
         };
 }
 //Function to detect an pop
-fn is_pop(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_pop_or_copy(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+    let instruction=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let kind:value_source::Identifier;
@@ -142,13 +143,22 @@ fn is_pop(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
         };
         return Err(error);
     }
-    node_tokens.push(tokens[*index].clone());
-    node=node::Node{
-        kind: 
-        node::NodeType::Popnode{ide:kind},
-        tokens: node_tokens,
-    };
+    //Case is pop instruction
+    if instruction==tokens::TokenType::Pop{
+        node_tokens.push(tokens[*index].clone());
+        node=node::Node{
+            kind: node::NodeType::Popnode{ide:kind},
+            tokens: node_tokens,
+        };
     return Ok(node);
+    }
+    node_tokens.push(tokens[*index].clone());
+        node=node::Node{
+            kind: node::NodeType::Copynode{ide:kind},
+            tokens: node_tokens,
+        };
+    return Ok(node);
+    
 }
 /*
 pop name;

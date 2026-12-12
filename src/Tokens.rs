@@ -8,6 +8,7 @@ pub struct Token{
 pub enum TokenType{
     //Keyworlds instructions
     Pop, //Take out first element of the Stack
+    Copy, //Copy the value on the top in a variable/position
     Push, //Put an element on the of the Stack
     Print, //Print the first element of the Stack
     Println, //Print the first element of the Stack with an line jump
@@ -17,6 +18,7 @@ pub enum TokenType{
     Var, //Declaration variable
     Arr, //Declaration array
     Read, //Read keyworld
+    Parse, //Parse value in stack
     //Keyworld no instructions
     True, //Boolean true
     False, //Boolean false
