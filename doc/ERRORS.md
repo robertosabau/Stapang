@@ -425,7 +425,7 @@ Example:
 ```stapang
 var : int; # This triggers the error.
 ```
-## 0x001F — Memory Allocation Failed
+## 0x001E — Memory Allocation Failed
 
 **Type:** Runtime Error
 
