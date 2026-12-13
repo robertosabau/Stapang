@@ -172,8 +172,8 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::ReadError => {
             eprintln!("Runtime Error: Unable to read from standard input in line {}",error.line)
         }
-        evaluator_error::ErrorType::NumericConversionError => {
-            eprintln!("Runtime Error: Failed to convert a value to a numeric type in line {}",error.line)
+        evaluator_error::ErrorType::ConversionError{value,format} => {
+            eprintln!("Runtime Error: Failed to convert \"{}\" into {} in line {}",value,format,error.line)
         }
         evaluator_error::ErrorType::InvalidValue => {
             eprintln!("Runtime Error: Attempted to assign an incompatible value to a variable or array position in line {}",error.line)

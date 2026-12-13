@@ -488,7 +488,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
                     val=value::Value::set_as_float(number);
                 }
                 Err(_) =>{
-                    return Err(evaluator_error::ErrorType::NumericConversionError);
+                    return Err(evaluator_error::ErrorType::ConversionError{value:input,format:String::from("float")});
                 }
             }
         }
@@ -498,7 +498,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
                     val=value::Value::set_as_int(number);
                 }
                 Err(_) =>{
-                    return Err(evaluator_error::ErrorType::NumericConversionError);
+                    return Err(evaluator_error::ErrorType::ConversionError{value:input,format:String::from("int")});
                 }
             }
         }
@@ -508,7 +508,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
                     val=value::Value::set_as_uint(number);
                 }
                 Err(_) =>{
-                    return Err(evaluator_error::ErrorType::NumericConversionError);
+                    return Err(evaluator_error::ErrorType::ConversionError{value:input,format:String::from("uint")});
                 }
             }
         }

@@ -325,13 +325,13 @@ div; # This triggers the error.
 
 This error occurs when the standard input stream (`stdin`) is closed, unavailable, or cannot provide input.
 
-## 0x0017 — Numeric Conversion
+## 0x0017 — Conversion
 
 **Type:** Runtime Error
 
 ### Description
 
-This error occurs when an attempt is made to convert an invalid string into a numeric type. This usually happens when the `read` instruction receives input that cannot be converted to the requested numeric type.
+This error occurs when an attempt to convert a value into another that is not posible. This usually happens when the `read` instruction receives input that cannot be converted to the requested numeric type.
 
 Example:
 

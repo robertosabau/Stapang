@@ -12,7 +12,7 @@ pub enum ErrorType{
     InvalidType,
     DivisionByZero,
     ReadError,
-    NumericConversionError,
+    ConversionError{value:String,format:String},
     InvalidValue,
     VariableNotInicializated{name:String},
     ArrayNotInicializated{name:String,position:usize},
