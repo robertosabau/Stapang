@@ -17,7 +17,7 @@ Each error has a unique hexadecimal identifier.
 
 ### Description
 
-This error occurs when a string argument is found without a closing double quotation mark (`"`).
+This error occurs when a string literal is found without a closing double quotation mark (`"`).
 
 Example:
 
@@ -31,7 +31,7 @@ push "Hello; # This triggers the error.
 
 ### Description
 
-This error occurs when a character that is not allowed by the language syntax is detected, specifing which caracter is wrong.
+This error occurs when a character that is not allowed by the language syntax is detected. The error message identifies the invalid character.
 
 Example:
 
@@ -45,7 +45,7 @@ push $; # The character $ triggers the error.
 
 ### Description
 
-This error occurs when an identifier used for a variable or an array contains an invalid character,specifing which identifier is wrong.
+This error occurs when an identifier used for a variable or an array contains an invalid character. The error message identifies the invalid identifier.
 
 Example:
 
@@ -73,7 +73,7 @@ x:int; # This triggers the error.
 
 ### Description
 
-This error occurs when an instruction requires a value, but no value is provided. This includes explicit values and references to variables or arrays.
+This error occurs when an instruction requires a value but none is provided. This includes explicit values and references to variables or arrays.
 
 Example:
 
@@ -167,7 +167,7 @@ Example:
 
 ```stapang
 while {
-    push "Hola";
+    push "Hello";
     print;
 # This triggers the error.
 ```
@@ -223,7 +223,7 @@ if { # This triggers the error.
 
 ### Description
 
-This error occurs when an instruction attempts to retrieve a value from the stack, but the stack is empty. It indicates how many was expected to take the instruction and how many take it out
+This error occurs when an instruction attempts to retrieve one or more values from the stack, but the stack does not contain enough values. The error message indicates how many values the instruction expected to retrieve and how many were actually available.
 
 Example:
 
@@ -312,8 +312,8 @@ This error occurs when a division or modulo operation attempts to divide by zero
 Example:
 
 ```stapang
-push 0;
 push 3;
+push 0;
 div; # This triggers the error.
 ```
 
@@ -331,7 +331,7 @@ This error occurs when the standard input stream (`stdin`) is closed, unavailabl
 
 ### Description
 
-This error occurs when an attempt to convert a value from one type to another fails. This usually happens when the `read` instruction receives input that cannot be converted to the requested numeric type.
+This error occurs when an attempt to convert a value from one type to another fails. This can happen when the `read` instruction receives input that cannot be converted to the requested type.
 
 Example:
 
@@ -399,52 +399,56 @@ Example:
 var x:int;
 var x:uint; # This triggers the error.
 ```
+
 ## 0x001C — Invalid Number
 
 **Type:** Syntax Error
 
 ### Description
 
-This error occurs when an attempt to set a number that is not valid, specifing which is the problematic number.
+This error occurs when the interpreter encounters an invalid numeric literal. The error message identifies the invalid number.
 
 Example:
 
 ```stapang
 push 12fbd; # This triggers the error.
 ```
+
 ## 0x001D — Identifier Expected
 
 **Type:** Syntax Error
 
 ### Description
 
-This error occurs when an instruction expects an indentifier but does not find one.
+This error occurs when an instruction expects an identifier but does not find one.
 
 Example:
 
 ```stapang
 var : int; # This triggers the error.
 ```
+
 ## 0x001E — Memory Allocation Failed
 
 **Type:** Runtime Error
 
 ### Description
 
-This error occurs when an instruction requests memory but it cannot be obtained.
+This error occurs when an instruction requests a memory allocation that cannot be completed.
 
 Example:
 
 ```stapang
 arr x[9999999999]:int; # This triggers the error.
 ```
+
 ## 0x001F — Arithmetic Overflow
 
 **Type:** Runtime Error
 
 ### Description
 
-This error occurs when an arithmetic operation causes an overflow.
+This error occurs when an arithmetic operation produces a result that exceeds the representable range of its numeric type.
 
 Example:
 
