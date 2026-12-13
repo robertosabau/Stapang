@@ -1,8 +1,19 @@
 # Bug List
 
+This document contains all bugs that have been found in the Stapang interpreter across all versions.
+
+Bugs are classified according to their status:
+
+- **Solved:** Bugs that have been fixed.
+- **Unsolved:** Bugs that have not yet been fixed and are still present in the interpreter.
+
+Each bug is assigned a unique hexadecimal identifier.
+
+For solved bugs, the version in which they were fixed is also specified
+
 ## Bug 0x0001 — Multiple Definitions with the Same Structure
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
@@ -20,7 +31,7 @@ arr y[2]: str; # This should not be allowed.
 
 ## Bug 0x0002 — Multiple Definitions with Different Structures
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
@@ -35,7 +46,7 @@ arr x[40]: bool; # This should not be allowed.
 
 ## Bug 0x0003 — False Syntax Error When Exiting an If Statement
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
@@ -54,7 +65,7 @@ push 5; # This line incorrectly causes a keyword expected error.
 
 ## Bug 0x0004 — Unsigned Integer Underflow During Subtraction
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
@@ -71,7 +82,7 @@ print; # This prints 18446744073709551614 instead of -2.
 
 ## Bug 0x0005 — Array Size Exceeds Available Allocation Limits
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
@@ -87,11 +98,11 @@ arr x[9999999999]: int;
 
 ## Bug 0x0006 — Unchecked numeric limits
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
-The interpreter allows pass the pre-runtine checks with values that are not correct for the numeric types.
+The interpreter allows values to pass the pre-runtime checks even when they exceed the limits of their respective numeric types.
 
 Example:
 
@@ -102,11 +113,11 @@ print;
 
 ## Bug 0x0007 — False Syntax Error with mod instruction
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
-The interpreter do not detects mod instruction as a keyword
+The interpreter does not recognize the mod instruction as a valid keyword.
 
 Example:
 
@@ -117,11 +128,11 @@ mod; # Not detected as keyword
 ```
 ## Bug 0x0008 — Overflow not detected
 
-**Status:** Solved
+**Status:** Solved in 0.2.0-exp.1
 
 ### Description
 
-The interpreter do not detects overflow when it happens
+The interpreter does not detect arithmetic overflow when it occurs.
 
 Example:
 
