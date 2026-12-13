@@ -179,6 +179,18 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     },
                 }
             }
+            node::NodeType::ParseNode { format } =>{
+                match parse_traitment(stack, &format){
+                    Ok(_) => {},
+                    Err(err) =>{
+                        let err=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line
+                        };
+                        return Err(err);
+                    },
+                }
+            }
         }
     }
     Ok(true)
@@ -584,6 +596,135 @@ fn get_position_array(symbols:&mut SymbolTable,position: &Box<ValueSource>)->Res
             }
         }
     }
+}
+fn parse_traitment(stack:&mut Vec<value::Value>,format:&variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+    //Getting value in the top of the stack
+    let mut val = match stack.pop() {
+        Some(value) => value,
+        None => {
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
+        }
+    };
+    //Looking if the type is any
+    if *format==variable::VariableType::Any{
+        return Err(evaluator_error::ErrorType::InvalidType)
+    }
+    //Seeing the type of this value
+    val=match (&val.kind,format){
+        //Original is an text and we want a text
+        (value::ValueType::Text(_), variable::VariableType::Text) => val,
+        //Original is a text and we want a float
+        (value::ValueType::Text(text), variable::VariableType::Float) =>{
+            match text.parse::<f64>(){
+                Ok(num) => value::Value::set_as_float(num),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("float")}),
+            }
+        },
+        //Original is a text and we want a boolean
+        (value::ValueType::Text(text), variable::VariableType::Boolean) => value::Value::set_as_bool(text!=""),
+        //Original is a text and we want an int
+        (value::ValueType::Text(text), variable::VariableType::Int) =>{
+            match text.parse::<i64>(){
+                Ok(num) => value::Value::set_as_int(num),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("int")}),
+            }
+        },
+        //Original is a text and we want an uint
+        (value::ValueType::Text(text), variable::VariableType::UInt) => {
+            match text.parse::<usize>(){
+                Ok(num) => value::Value::set_as_uint(num),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("uint")}),
+            }
+        },
+        //Original is an uint and we want a text
+        (value::ValueType::UInt(num), variable::VariableType::Text) => value::Value::set_as_text(num.to_string()),
+        //Original is an uint and we want a float
+        (value::ValueType::UInt(num), variable::VariableType::Float) => value::Value::set_as_float(*num as f64),
+        //Original is an uint and we want a boolean
+        (value::ValueType::UInt(num), variable::VariableType::Boolean) => value::Value::set_as_bool(*num!=0),
+        //Original is an uint and we want an int
+        (value::ValueType::UInt(num), variable::VariableType::Int) => {
+            match i64::try_from(*num){
+                Ok(number) => value::Value::set_as_int(number),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format:String::from("int") }),
+            }
+        },
+        //Original is an uint and we want an uint
+        (value::ValueType::UInt(_), variable::VariableType::UInt) => val,
+        //Original is an int and we want a text
+        (value::ValueType::Int(num), variable::VariableType::Text) => value::Value::set_as_text(num.to_string()),
+        //Original is an int and we want a float
+        (value::ValueType::Int(num), variable::VariableType::Float) => value::Value::set_as_float(*num as f64),
+        //Original is an int and we want a boolean
+        (value::ValueType::Int(num), variable::VariableType::Boolean) =>value::Value::set_as_bool(*num!=0),
+        //Original is an int and we want an int
+        (value::ValueType::Int(_), variable::VariableType::Int) => val,
+        //Original is an int and we want an uint
+        (value::ValueType::Int(num), variable::VariableType::UInt) => {
+            match usize::try_from(*num){
+                Ok(number) => value::Value::set_as_uint(number),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format:String::from("uint") }),
+            }
+        },
+        //Original is a float and we want a text
+        (value::ValueType::Float(num), variable::VariableType::Text) => value::Value::set_as_text(num.to_string()),
+        //Original is a float and we want a float
+        (value::ValueType::Float(_), variable::VariableType::Float) => val,
+        //Original is a float and we want a boolean
+        (value::ValueType::Float(num), variable::VariableType::Boolean) => value::Value::set_as_bool(*num!=0.0),
+        //Original is a float and we want an int
+        (value::ValueType::Float(num), variable::VariableType::Int) => {
+            if num.is_finite()&&*num>=(i64::MIN as f64)&&*num<(i64::MAX as f64){
+                value::Value::set_as_int(*num as i64)
+            }
+            else{
+                return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format: String::from("int")})
+            }
+        },
+        //Original is a float and we want an uint
+        (value::ValueType::Float(num), variable::VariableType::UInt) => {
+            if num.is_finite()&&*num>=0.0&&*num<(usize::MAX as f64){
+                value::Value::set_as_uint(*num as usize)
+            }
+            else{
+                return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format: String::from("uint")})
+            }
+        },
+        //Original is a boolean and we want a text
+        (value::ValueType::Boolean(val), variable::VariableType::Text) => value::Value::set_as_text(val.to_string()),
+        //Original is a boolean and we want a float
+        (value::ValueType::Boolean(val), variable::VariableType::Float) =>{
+            if *val{
+                value::Value::set_as_float(1.0)
+            }
+            else{
+                value::Value::set_as_float(0.0)
+            }
+        },
+        //Original is a boolean and we want a boolean
+        (value::ValueType::Boolean(_), variable::VariableType::Boolean) => val,
+        //Original is a boolean and we want an int
+        (value::ValueType::Boolean(val), variable::VariableType::Int) => {
+            if *val{
+                value::Value::set_as_int(1)
+            }
+            else{
+                value::Value::set_as_int(0)
+            }
+        },
+        //Original is a boolean and we want a uint
+        (value::ValueType::Boolean(val), variable::VariableType::UInt) => {
+            if *val{
+                value::Value::set_as_uint(1)
+            }
+            else{
+                value::Value::set_as_uint(0)
+            }
+        },
+        _=>return Err(evaluator_error::ErrorType::InvalidType),
+    };
+    stack.push(val);
+    Ok(true)
 }
 
 //Struct for symbol table

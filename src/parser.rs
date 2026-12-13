@@ -48,8 +48,8 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                     }
                 }
             },
-            tokens::TokenType::Read=>{
-                match is_read(token, tokens, &mut index){
+            tokens::TokenType::Read|tokens::TokenType::Parse=>{
+                match is_read_or_parse(token, tokens, &mut index){
                     Ok(node) =>{
                         *index+=1;
                         return Ok(node);},
@@ -582,6 +582,7 @@ if {
     code
 }]
 */
+
 //Function to check if there is the token we want
 fn check_if_is_token(kind:tokens::TokenType,token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->bool{
     if !there_is_a_token(token, tokens, index, node_tokens)||token.kind!=kind{
@@ -631,7 +632,8 @@ fn there_is_a_value(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
     }
 }
 //Function for the read instruction
-fn is_read(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+    let format=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let mut kind:variable::VariableType=variable::VariableType::Any;
@@ -653,6 +655,13 @@ fn is_read(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize
     }
     node_tokens.push(tokens[*index].clone());
     *token = tokens[*index].clone();
+    if format==tokens::TokenType::Parse{
+        node=node::Node{
+            kind:node::NodeType::ParseNode { format: kind },
+            tokens:node_tokens
+        };
+        return Ok(node)
+    }
     node=node::Node{
         kind:node::NodeType::ReadNode { format: kind },
         tokens:node_tokens

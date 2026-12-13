@@ -19,6 +19,7 @@ pub enum NodeType{
     VarNode {name: String,kind:variable::VariableType}, //Node for var instruction
     ArrNode {name: String,positions:Box<value_source::ValueSource>,kind:variable::VariableType},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
+    ParseNode {format:variable::VariableType}, //Node for parse instruction
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction
