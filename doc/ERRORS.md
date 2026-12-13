@@ -438,3 +438,18 @@ Example:
 ```stapang
 arr x[9999999999]:int; # This triggers the error.
 ```
+## 0x001F — Arithmetic Overflow
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when an arithmetic operation causes an overflow.
+
+Example:
+
+```stapang
+push 1;
+push 9223372036854775807;
+add; # This triggers the error.
+```
