@@ -63,43 +63,13 @@ impl Array {
             (variable::VariableType::UInt,value::ValueType::UInt(val))=>{
                 return Ok(value::Value::set_as_uint(val));
             }
-            //Case int value and uint variable
-            (variable::VariableType::UInt,value::ValueType::Int(val))=>{
-                match usize::try_from(val){
-                    Ok(num) =>return Ok(value::Value::set_as_uint(num)),
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidValue),
-                }
-            }
-            //Case float value and uint variable
-            (variable::VariableType::UInt,value::ValueType::Float(val))=>{
-                return Ok(value::Value::set_as_uint(val as usize));
-            }
             //Case int value and int variable
             (variable::VariableType::Int,value::ValueType::Int(val))=>{
                 return Ok(value::Value::set_as_int(val));
             }
-            //Case uint value and int variable
-            (variable::VariableType::Int,value::ValueType::UInt(val))=>{
-                match i64::try_from(val){
-                    Ok(num) =>return Ok(value::Value::set_as_int(num)),
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidValue),
-                }
-            }
-            //Case float value and int variable
-            (variable::VariableType::Int,value::ValueType::Float(val))=>{
-                return Ok(value::Value::set_as_int(val as i64));
-            }
             //Case float value and float variable
             (variable::VariableType::Float,value::ValueType::Float(val))=>{
                 return Ok(value::Value::set_as_float(val));
-            }
-            //Case uint value and float variable
-            (variable::VariableType::Float,value::ValueType::UInt(val))=>{
-                return Ok(value::Value::set_as_float(val as f64));
-            }
-            //Case int value and float variable
-            (variable::VariableType::Float,value::ValueType::Int(val))=>{
-                return Ok(value::Value::set_as_float(val as f64));
             }
             _=>{
                 return Err(evaluator_error::ErrorType::InvalidValue);
