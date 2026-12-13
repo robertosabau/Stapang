@@ -36,8 +36,8 @@ impl Variable{
     }
     //Function to check if is compatible the value with the variable
     fn is_compatible(&self, val:value::Value)->Result<value::Value,evaluator_error::ErrorType>{
-        //Case of null, perfect
-        if val.kind==value::ValueType::Null{
+        //Case the variable is any type
+        if self.kind==VariableType::Any{
             return Ok(val);
         }
         //Cases of every type

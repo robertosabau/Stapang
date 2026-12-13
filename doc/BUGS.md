@@ -141,3 +141,19 @@ push 1;
 push 9223372036854775807;
 add; # Should launch an error
 ```
+
+## Bug 0x0009 — Any variable do not work
+
+**Status:** Solved in 0.2.0-exp.1
+
+### Description
+
+The variable with type `any` do not accept any value
+
+Example:
+
+```
+var value:any;
+
+push 25; # Launches an error when it should not.
+```
