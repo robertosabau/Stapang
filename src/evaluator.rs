@@ -315,7 +315,7 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut
 //Function to treat an operation
 fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Result<bool,evaluator_error::ErrorType>{
     let return_value;
-    let val1 = match stack.pop() {
+    let val2 = match stack.pop() {
         Some(value) => value,
         None => {
             if *node==node::NodeType::NotNode{
@@ -325,7 +325,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
         }
     };
     if *node!=node::NodeType::NotNode{
-        let val2 = match stack.pop() {
+        let val1 = match stack.pop() {
             Some(value) => value,
             None => {
                 //Code for error of not element in stack
@@ -465,7 +465,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
         }
     }
     else{
-        match calculator::not(&val1){
+        match calculator::not(&val2){
             Ok(value) =>{
                 return_value=value;
             }

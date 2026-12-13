@@ -159,7 +159,7 @@ pub fn module(val1:&value::Value,val2:&value::Value)->Result<value::Value,evalua
                         return Err(evaluator_error::ErrorType::DivisionByZero);
                     }
                     match num1.checked_div(num2){
-                        Some(num) => return Ok(value::Value::set_as_uint(num)),
+                        Some(_) => return Ok(value::Value::set_as_uint(num1&num2)),
                         None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"%".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
                     }
                 }
@@ -168,7 +168,7 @@ pub fn module(val1:&value::Value,val2:&value::Value)->Result<value::Value,evalua
                         return Err(evaluator_error::ErrorType::DivisionByZero);
                     }
                     match num1.checked_div(num2){
-                        Some(num) => return Ok(value::Value::set_as_int(num)),
+                        Some(_) => return Ok(value::Value::set_as_int(num1&num2)),
                         None => return Err(evaluator_error::ErrorType::AritmeticOverflow { operator:"%".to_string(),num1:num1.to_string(), num2:num2.to_string() }),
                     }
                 }
