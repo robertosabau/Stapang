@@ -18,44 +18,41 @@ read int;
 pop num2;
 
 # Calculate and print the addition (num1+num2)
-push num2;
 push num1;
+push num2;
 add;
 push "Addition: ";
 print;
 print;
 
 # Printing a line break for better readability
-push "\n";
-print;
+println newline;
 
 # Calculate and print the subtraction (num1-num2)
-push num2;
 push num1;
+push num2;
 sub;
 push "Subtraction: ";
 print;
 print;
 
 # Printing a line break for better readability
-push "\n";
-print;
+println newline;
 
 # Calculate and print the multiplication (num1*num2)
-push num2;
 push num1;
+push num2;
 mult;
 push "Multiplication: ";
 print;
 print;
 
 # Printing a line break for better readability
-push "\n";
-print;
+println newline;
 
 # Calculate and print the division (num1/num2)
-push num2;
 push num1;
+push num2;
 div;
 push "Division: ";
 print;

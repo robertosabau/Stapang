@@ -19,18 +19,14 @@ read int;
 pop num2;
 
 # Printing the initial values
-push "\n";
 push num1;
 push "num1 = ";
 print;
-print;
-print;
-push "\n";
+println;
 push num2;
 push "num2 = ";
 print;
-print;
-print;
+println;
 
 # Swapping the values
 push num1;
@@ -41,15 +37,11 @@ push temp;
 pop num2;
 
 # Printing the resulting values
-push "\n";
 push num1;
 push "num1 = ";
 print;
-print;
-print;
-push "\n";
+println;
 push num2;
 push "num2 = ";
 print;
-print;
-print;
+println;
