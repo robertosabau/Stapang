@@ -8,11 +8,10 @@ var num : int;
 push "Enter a number: ";
 print;
 read int;
-pop num;
+copy num;
 
 # Checking if the number is greater than 0 (number>0)
 push 0;
-push num;
 greater;
 if {
     push "The number is positive";
@@ -20,8 +19,8 @@ if {
 }
 else{
     # Checking if the number is less than 0 (number<0)
-    push 0;
     push num;
+    push 0;
     less;
     if{
         push "The number is negative";

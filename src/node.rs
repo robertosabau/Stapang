@@ -11,13 +11,15 @@ pub struct Node{
 pub enum NodeType{
     VoidNode, //Node for the case their is not else instruction in the if node
     Popnode {ide:value_source::Identifier}, //Node for Pop instruction
+    Copynode {ide:value_source::Identifier}, //Node for copy instruction
     Pushnode {value:value_source::ValueSource}, //Node for push instruction
-    PrintNode, //Node for print instruction
+    PrintNode{ln:bool,newline:bool}, //Node for print instruction
     IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction
     WhileNode{instructions:Vec<Node>}, //Node for while instruction
     VarNode {name: String,kind:variable::VariableType}, //Node for var instruction
-    ArrNode {name: String,positions:String,kind:variable::VariableType},//Node for arr instruction
+    ArrNode {name: String,positions:Box<value_source::ValueSource>,kind:variable::VariableType},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
+    ParseNode {format:variable::VariableType}, //Node for parse instruction
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction

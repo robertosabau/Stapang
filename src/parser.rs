@@ -26,8 +26,8 @@ pub fn parsing(tokens: Vec<tokens::Token>)->Result<Vec<node::Node>, parser_error
 //Function to generate a node for instructions
 fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut index: &mut usize)->Result<node::Node, parser_error::ParserError>{
     match token.kind{
-            tokens::TokenType::Pop=>{
-                match is_pop(&mut token,&tokens,&mut index){
+            tokens::TokenType::Pop|TokenType::Copy=>{
+                match is_pop_or_copy(&mut token,&tokens,&mut index){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -48,8 +48,8 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                     }
                 }
             },
-            tokens::TokenType::Read=>{
-                match is_read(token, tokens, &mut index){
+            tokens::TokenType::Read|tokens::TokenType::Parse=>{
+                match is_read_or_parse(token, tokens, &mut index){
                     Ok(node) =>{
                         *index+=1;
                         return Ok(node);},
@@ -60,7 +60,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
             | tokens::TokenType::Sub | tokens::TokenType::Mult | tokens::TokenType::Div
             | tokens::TokenType::Equ | tokens::TokenType::Greater | tokens::TokenType::Less
             | tokens::TokenType::GreaterEqu| tokens::TokenType::LessEqu | tokens::TokenType::Not
-            | tokens::TokenType::And | tokens::TokenType::Or=>{
+            | tokens::TokenType::And | tokens::TokenType::Or| tokens::TokenType::Mod|tokens::TokenType::Println=>{
                 match generic_comprobation(&token.kind.clone(), &mut token, &tokens, &mut index){
                     Ok(node)=>{
                         *index+=1;
@@ -125,7 +125,8 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
         };
 }
 //Function to detect an pop
-fn is_pop(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_pop_or_copy(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+    let instruction=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let kind:value_source::Identifier;
@@ -142,13 +143,22 @@ fn is_pop(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
         };
         return Err(error);
     }
-    node_tokens.push(tokens[*index].clone());
-    node=node::Node{
-        kind: 
-        node::NodeType::Popnode{ide:kind},
-        tokens: node_tokens,
-    };
+    //Case is pop instruction
+    if instruction==tokens::TokenType::Pop{
+        node_tokens.push(tokens[*index].clone());
+        node=node::Node{
+            kind: node::NodeType::Popnode{ide:kind},
+            tokens: node_tokens,
+        };
     return Ok(node);
+    }
+    node_tokens.push(tokens[*index].clone());
+        node=node::Node{
+            kind: node::NodeType::Copynode{ide:kind},
+            tokens: node_tokens,
+        };
+    return Ok(node);
+    
 }
 /*
 pop name;
@@ -174,18 +184,11 @@ fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usiz
         tokens::TokenType::False =>{
             node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_false())}
         },
-        tokens::TokenType::Num=>{
-            if token.value.contains("."){
-                node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))}
-            }
-            else{
-                let num=token.value.clone().parse::<i64>().unwrap();
-                if num<0{
-                    node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_int(num))};
-                }
-                else{
-                    node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_uint(usize::try_from(num).unwrap()))};
-                }
+        tokens::TokenType::Num{ref num_kind}=>{
+            match num_kind{
+                tokens::NumberType::Uint => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))},
+                tokens::NumberType::Int => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))},
+                tokens::NumberType::Float => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))},
             }
         }
         tokens::TokenType::Str=>{
@@ -226,75 +229,66 @@ push number;
 push String;
 */
 //Function for all the instruction without parameters
-fn generic_comprobation(kind: &tokens::TokenType,token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
-    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+fn generic_comprobation(
+    kind: &tokens::TokenType,
+    token: &mut tokens::Token,
+    tokens: &Vec<tokens::Token>,
+    index: &mut usize
+) -> Result<node::Node, parser_error::ParserError> {
+    let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     let node_kind;
-    //Checking if the sentence is closed with a semicolon, the end of the sentence
-    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
-         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::SemiColonExpected ,
-            line: token.line,
-        };
-        return Err(error);
-    }
-    //Match to get witch instruction we have
-    match *kind{
-        tokens::TokenType::Print=>{
-            node_kind=node::NodeType::PrintNode;
+
+    match *kind {
+        tokens::TokenType::Print => {
+            node_kind = node::NodeType::PrintNode { ln: false, newline: false };
         }
-        tokens::TokenType::Add=>{
-            node_kind=node::NodeType::AddNode;
+        tokens::TokenType::Println => {
+            let mut nl = false;
+
+            if *index + 1 < tokens.len() && tokens[*index + 1].kind == tokens::TokenType::NEL {
+                *index += 1;
+                node_tokens.push(tokens[*index].clone());
+                nl = true;
+            }
+
+            node_kind = node::NodeType::PrintNode { ln: true, newline: nl };
         }
-        tokens::TokenType::Sub=>{
-            node_kind=node::NodeType::SubNode;
-        }
-        tokens::TokenType::Mult=>{
-            node_kind=node::NodeType::MultNode;
-        }
-        tokens::TokenType::Mod=>{
-            node_kind=node::NodeType::ModNode;
-        }
-        tokens::TokenType::Div=>{
-            node_kind=node::NodeType::DivNode;
-        }
-        tokens::TokenType::Equ=>{
-            node_kind=node::NodeType::EquNode;
-        }
-        tokens::TokenType::Greater=>{
-            node_kind=node::NodeType::GreaterNode;
-        }
-        tokens::TokenType::Less=>{
-            node_kind=node::NodeType::LessNode;
-        }
-        tokens::TokenType::GreaterEqu=>{
-            node_kind=node::NodeType::GreaterEquNode;
-        }
-        tokens::TokenType::LessEqu=>{
-            node_kind=node::NodeType::LessEquNode;
-        }
-        tokens::TokenType::Not=>{
-            node_kind=node::NodeType::NotNode;
-        }
-        tokens::TokenType::And=>{
-            node_kind=node::NodeType::AndNode;
-        }
-        tokens::TokenType::Or=>{
-            node_kind=node::NodeType::OrNode;
-        }
-        _=>{
-            let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::KeyWorldExpected,
-            line: token.line,
-        };
-        return Err(error);
+        tokens::TokenType::Add => node_kind = node::NodeType::AddNode,
+        tokens::TokenType::Sub => node_kind = node::NodeType::SubNode,
+        tokens::TokenType::Mult => node_kind = node::NodeType::MultNode,
+        tokens::TokenType::Mod => node_kind = node::NodeType::ModNode,
+        tokens::TokenType::Div => node_kind = node::NodeType::DivNode,
+        tokens::TokenType::Equ => node_kind = node::NodeType::EquNode,
+        tokens::TokenType::Greater => node_kind = node::NodeType::GreaterNode,
+        tokens::TokenType::Less => node_kind = node::NodeType::LessNode,
+        tokens::TokenType::GreaterEqu => node_kind = node::NodeType::GreaterEquNode,
+        tokens::TokenType::LessEqu => node_kind = node::NodeType::LessEquNode,
+        tokens::TokenType::Not => node_kind = node::NodeType::NotNode,
+        tokens::TokenType::And => node_kind = node::NodeType::AndNode,
+        tokens::TokenType::Or => node_kind = node::NodeType::OrNode,
+        _ => {
+            return Err(parser_error::ParserError {
+                kind: parser_error::ErrorType::KeyWorldExpected,
+                line: token.line,
+            });
         }
     }
+
+    if !check_if_is_token(tokens::TokenType::EOL, token, tokens, index, &mut node_tokens) {
+        return Err(parser_error::ParserError {
+            kind: parser_error::ErrorType::SemiColonExpected,
+            line: token.line,
+        });
+    }
+
     node_tokens.push(tokens[*index].clone());
-    node=node::Node{
+
+    node = node::Node {
         kind: node_kind,
         tokens: node_tokens,
     };
+
     Ok(node)
 }
 /*
@@ -308,7 +302,7 @@ fn is_var(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
     //Checking if their is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted ,
+            kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
         };
         return Err(error);
@@ -353,12 +347,12 @@ fn is_arr(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let name:String;
-    let num:String;
+    let num:Box<value_source::ValueSource>;
     let mut kind=variable::VariableType::Any;
     //Checking if their is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted ,
+            kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
         };
         return Err(error);
@@ -373,14 +367,10 @@ fn is_arr(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize
         return Err(error);
     };
     //Checking if there is the number of the positions of the array
-    if !check_if_is_token(tokens::TokenType::Num,token,tokens,index,&mut node_tokens){
-        let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::NumberExpected,
-            line: token.line,
-        };
-        return Err(error);
+    match get_position_array(token, tokens, index, &mut node_tokens){
+        Ok(pos) =>num=pos,
+        Err(error) => return Err(error),
     }
-    num=token.value.clone();
     //Checking if there is the closing bracked
     if !check_if_is_token(tokens::TokenType::CBR,token,tokens,index,&mut node_tokens){
         let error=parser_error::ParserError{
@@ -529,7 +519,9 @@ fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)-
     node_tokens.push(tokens[*index].clone());
     let mut alternative_node:Vec<node::Node>=Vec::new();
     //Checking if there is an Else for the alternative path
-    if check_if_is_token(tokens::TokenType::Else,token, tokens, index, &mut node_tokens){
+    if *index + 1 < tokens.len()&& tokens[*index + 1].kind == tokens::TokenType::Else{
+        //Added 1 to index to fix an error
+        *index+=1;
         //Checking if there is an open curvy bracket to start  lecture of instruction for the alternative path
         if !check_if_is_token(tokens::TokenType::OCB, token, tokens, index, &mut node_tokens){
             let error=parser_error::ParserError{
@@ -590,6 +582,7 @@ if {
     code
 }]
 */
+
 //Function to check if there is the token we want
 fn check_if_is_token(kind:tokens::TokenType,token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->bool{
     if !there_is_a_token(token, tokens, index, node_tokens)||token.kind!=kind{
@@ -634,12 +627,13 @@ fn there_is_a_value(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
     }
     //Checking if the tokens is a value can you get
     match token.kind{
-        TokenType::Num|TokenType::Ide|TokenType::True|TokenType::False|TokenType::Str=>return true,
+        TokenType::Num{..}|TokenType::Ide|TokenType::True|TokenType::False|TokenType::Str=>return true,
         _=>return false,
     }
 }
 //Function for the read instruction
-fn is_read(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+    let format=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let mut kind:variable::VariableType=variable::VariableType::Any;
@@ -661,6 +655,13 @@ fn is_read(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize
     }
     node_tokens.push(tokens[*index].clone());
     *token = tokens[*index].clone();
+    if format==tokens::TokenType::Parse{
+        node=node::Node{
+            kind:node::NodeType::ParseNode { format: kind },
+            tokens:node_tokens
+        };
+        return Ok(node)
+    }
     node=node::Node{
         kind:node::NodeType::ReadNode { format: kind },
         tokens:node_tokens
@@ -672,7 +673,7 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
     //Checking if is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token,tokens,index,&mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted,
+            kind: parser_error::ErrorType::IdentifierExpected,
             line: token.line,
         };
         return Err(error);
@@ -705,16 +706,23 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
 
 }
 //Function to get position in a array
-fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
-    //Checking if there is the number of the position in the array
-    if !check_if_is_token(tokens::TokenType::Num,token,tokens,index,&mut node_tokens){
+fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
+    //Checking if there is a token
+    if !there_is_a_token(token, tokens, index, node_tokens) {
+        let error = parser_error::ParserError {
+            kind: parser_error::ErrorType::NumberExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    //Checking if is not a number
+    if !matches!(token.kind,tokens::TokenType::Num {.. }){
         *index-=1;
         //Checking if is an identifiier
         match get_identifier(token, tokens, index, node_tokens){
             Ok(identifier) => return Ok(Box::new(value_source::ValueSource::Identifier(identifier))),
             Err(error) => return Err(error),
         }
-        
     }
     //Checking if is a valid number 
     match token.value.parse::<usize>(){

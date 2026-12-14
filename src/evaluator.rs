@@ -1,16 +1,14 @@
-use crate::{array, calculator, evaluator_error, node, value::{self}, value_source::{self, ValueSource}, variable::{self, Variable}};
+use crate::{array, calculator, evaluator_error, node, value::{self}, value_source::{self, ValueSource}, variable};
 use std::collections::HashMap;
 use std::io;
 
 //Function to start the evaluation
 pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::EvaluatorError>{
-    //HashMap for the variable
-    let mut variables: HashMap<String, variable::Variable> = HashMap::new();
-    //HashMap for the arrays
-    let mut arrays:HashMap<String,array::Array>=HashMap::new();
+    //Struct for symbols
+    let mut symbols=SymbolTable::new();
     //The stack of the system
     let mut stack:Vec<value::Value>=Vec::new();
-    match evaluate_nodes(nodes,&mut variables,&mut arrays,&mut stack){
+    match evaluate_nodes(nodes,&mut symbols,&mut stack){
         Ok(boolean)=>{
             return Ok(boolean);
         }
@@ -20,7 +18,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     }
 }
 //Function to send the node where it has to go
-fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable::Variable>,arrays:&mut HashMap<String,array::Array>,mut stack:&mut Vec<value::Value>)->Result<bool, evaluator_error::EvaluatorError>{
+fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut Vec<value::Value>)->Result<bool, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
         match node.kind{
@@ -40,22 +38,23 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
 
             }
             node::NodeType::ArrNode {name,positions,kind }=>{
-                //Creation of variable
-                let array:array::Array=array::Array::new( kind,positions.parse::<usize>().unwrap());
-                //Saving the variable at the hashmap for variable
-                arrays.insert(name,array);
+                //Adding array if all good
+                match symbols.add_array(name, kind, positions){
+                    Ok(_) => continue,
+                    Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line }),
+                }
             }
             node::NodeType::VoidNode=>{
                 return Ok(false);
             }
             node::NodeType::Popnode { ide } =>{
-                match pop_traitment(variables, arrays, stack,ide){
+                match pop_traitment(symbols, stack,ide){
                     Ok(_) =>{}
                     Err(error) =>return Err(evaluator_error::EvaluatorError{kind:error,line:node.tokens[0].line}),
                 }
             }
             node::NodeType::Pushnode { .. } =>{
-                match push_traitment(&mut stack, &node.kind, &variables, &arrays){
+                match push_traitment(&mut stack, &node.kind,symbols){
                     Ok(_) => continue,
                     Err(error) => {
                         let err=evaluator_error::EvaluatorError{
@@ -66,13 +65,16 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                     }
                 }
             }
-            node::NodeType::PrintNode =>{
-                if !print_traitment(&mut stack){
-                    let error=evaluator_error::EvaluatorError{
-                        kind:evaluator_error::ErrorType::StackEmpty,
-                        line:node.tokens[0].line,
-                    };
-                    return Err(error);
+            node::NodeType::PrintNode{ln,newline} =>{
+                match print_traitment(&mut stack,&ln,&newline){
+                    Ok(_) => {},
+                    Err(err) =>{ 
+                        let error=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line,
+                        };
+                        return Err(error);
+                    },
                 }
             },
             node::NodeType::IfNode { instructions,else_instructions } =>{
@@ -81,7 +83,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                     Some(value) => value,
                     None =>{
                             return Err(evaluator_error::EvaluatorError {
-                                kind: evaluator_error::ErrorType::StackEmpty,
+                                kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
                             });
                     } 
@@ -95,14 +97,14 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                 }
                 //Executing instruction in case of true
                 if value.is_a_true(){
-                    match evaluate_nodes(instructions, variables, arrays, stack){
+                    match evaluate_nodes(instructions, symbols, stack){
                         Ok(_) => continue,
                         Err(error) => return Err(error),
                     }
                 }
                 //Executing instruction in case of false
                 else{
-                    match evaluate_nodes(else_instructions, variables, arrays, stack){
+                    match evaluate_nodes(else_instructions, symbols, stack){
                         Ok(_) => continue,
                         Err(error) => return Err(error),
                     }
@@ -114,7 +116,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                     Some(value) => value,
                     None =>{
                             return Err(evaluator_error::EvaluatorError {
-                                kind: evaluator_error::ErrorType::StackEmpty,
+                                kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
                             });
                         
@@ -129,7 +131,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                 }
                 //Entering a while if the value was a boolean true
                 while value.is_a_true(){
-                    match evaluate_nodes(instructions.clone(), variables, arrays, stack){
+                    match evaluate_nodes(instructions.clone(), symbols, stack){
                         Ok(_) =>{}
                         Err(error) => return Err(error),
                     }
@@ -138,7 +140,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                         Some(value) => value,
                         None =>{
                             return Err(evaluator_error::EvaluatorError {
-                                kind: evaluator_error::ErrorType::StackEmpty,
+                                kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
                             });
                         } 
@@ -147,10 +149,11 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
             }
             //Treatment variable creation
             node::NodeType::VarNode { name,kind } => {
-                //Creation of variable
-                let var:variable::Variable=Variable::new(kind);
-                //Saving the variable at the hashmap for variable
-                variables.insert(name,var);
+                //Adding variable
+                match symbols.add_variable(name, kind){
+                    Ok(_) => continue,
+                    Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line }),
+                }
             }
             node::NodeType::ReadNode {format} => {
                 match treatment_read(stack, &format){
@@ -164,17 +167,45 @@ fn evaluate_nodes(nodes:Vec<node::Node>,variables:&mut HashMap<String, variable:
                     }
                 }
             }
+            node::NodeType::Copynode { ide } =>{
+                match copy_traitment(stack, ide, symbols){
+                    Ok(_) =>{},
+                    Err(err) =>{
+                        let err=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line
+                        };
+                        return Err(err);
+                    },
+                }
+            }
+            node::NodeType::ParseNode { format } =>{
+                match parse_traitment(stack, &format){
+                    Ok(_) => {},
+                    Err(err) =>{
+                        let err=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line
+                        };
+                        return Err(err);
+                    },
+                }
+            }
         }
     }
     Ok(true)
 }
 //Function to make the traitment of the print instruction
-fn print_traitment(stack:&mut Vec<value::Value>)->bool{
+fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->Result<bool,evaluator_error::ErrorType>{
+    if *jump&&*nl{
+        println!();
+        return Ok(true);
+    }
     //Pop of the stack
     let value = match stack.pop() {
         Some(value) => value,
         None => {
-            return false;
+            return Ok(false);
         }
     };
     let text=match value.kind{
@@ -183,17 +214,48 @@ fn print_traitment(stack:&mut Vec<value::Value>)->bool{
         value::ValueType::Int(num) =>num.to_string(),
         value::ValueType::UInt(num) =>num.to_string(),
         value::ValueType::Boolean(bool) =>bool.to_string(),
-        value::ValueType::Null => return false,
+        value::ValueType::Null => return Ok(false),
     };
-    //Printing the value that was in ther first position of the stack
-    print!("{}",text);
+    //Printing the value that was in the first position of the stack, with line jump in case is println
+    match jump{
+        true => println!("{}",text),
+        false => print!("{}",text),
+    }
     //Flushing the output buffer
     use std::io::Write;
     std::io::stdout().flush().unwrap();
-    true
+    Ok(true)
 }
-//Function to make the traitment of the push value
-fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,variables:&HashMap<String, variable::Variable>,arrays:&HashMap<String, array::Array>)->Result<bool,evaluator_error::ErrorType>{
+//Function to make the traitment of the copy instruction
+fn copy_traitment(stack:&mut Vec<value::Value>,ide:value_source::Identifier,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
+    let val = match stack.last() {
+        Some(value) => value,
+        None => {
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
+        }
+    };
+    match ide{
+        value_source::Identifier::Variable(name) =>{
+            match symbols.set_variable_value(&name, val.clone()){
+                Ok(_) => return Ok(true),
+                Err(error) => return Err(error),
+            }
+        }
+        value_source::Identifier::Array { name, position } =>{
+                //Getting position in the array
+                let index:usize=match get_position_array(symbols, &position){
+                    Ok(num) => num,
+                    Err(error) => return Err(error),
+                };
+                match symbols.set_array_position_value(&name, index, val.clone()){
+                    Ok(_) => return Ok(true),
+                    Err(error) => return Err(error),
+                }
+            }
+    }
+}
+//Function to make the traitment of the push instruction
+fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     //Checking if we have entered with the correct node to get the atributes
     if let node::NodeType::Pushnode {value} = node {
         //Checking if a literal value
@@ -208,52 +270,33 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,variables:&H
             match ide{
                 //Case is a variable
                 value_source::Identifier::Variable(name) =>{
-                    //Checking if the varible was declared
-                    if !variables.contains_key(name){
-                        //Code for variable do not found
-                        return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() });
-                    }
-                    //Push the value in the variable in the stack
-                    if let Some(variable) = variables.get(name) {
-                        if variable.get_value().is_a_null(){
-                            return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
-                        }
-                        stack.push(variable.get_value());
+                    match symbols.get_variable_value(name){
+                        Ok(value) =>{
+                            if value.is_a_null(){
+                                    return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
+                                }
+                            stack.push(value);
+                            }
+                        Err(error) => return Err(error),
                     }
                     //Code for ok status
                     return Ok(true);
                 }
                 //Case is a array
                 value_source::Identifier::Array { name, position } =>{
-                    //Checking if the array was defined
-                    if !arrays.contains_key(name){
-                        //Code for array do not found
-                        return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
-                    }
-                    //Getting position in the array
-                    let index:usize;
-                    match get_position_array(variables, arrays, &position){
-                        Ok(num) => index=num,
+                    let index:usize=match get_position_array(symbols, &position){
+                        Ok(num) => num,
                         Err(error) => return Err(error),
-                    }
-                    //Push the value in the variable if exists
-                    if let Some(array) = arrays.get(name) {
-                        match array.get_value(index.clone()){
-                            Ok(value)=>{
-                                if value.is_a_null(){
-                                    return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
-                                }
-                                stack.push(value);
-                                return Ok(true);
+                    };
+                    match symbols.get_array_position_value(name, index){
+                        Ok(val) =>{
+                            if val.is_a_null(){
+                                return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
                             }
-                            Err(_)=>{
-                                //Out of bound
-                                return Err(evaluator_error::ErrorType::OutOfBound);
-                            }
+                            stack.push(val);
+                            return Ok(true);
                         }
-                    }
-                    else{
-                        return Err(evaluator_error::ErrorType::InternarError);
+                        Err(error) => return Err(error),
                     }
                 }
             }
@@ -272,18 +315,21 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,variables:&H
 //Function to treat an operation
 fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Result<bool,evaluator_error::ErrorType>{
     let return_value;
-    let val1 = match stack.pop() {
+    let val2 = match stack.pop() {
         Some(value) => value,
         None => {
-            return Err(evaluator_error::ErrorType::StackEmpty);
+            if *node==node::NodeType::NotNode{
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
+            }
+            return Err(evaluator_error::ErrorType::StackEmpty{expected:2,found:0});
         }
     };
     if *node!=node::NodeType::NotNode{
-        let val2 = match stack.pop() {
+        let val1 = match stack.pop() {
             Some(value) => value,
             None => {
                 //Code for error of not element in stack
-                return Err(evaluator_error::ErrorType::StackEmpty);
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:2,found:1});
             }
         };
         //Match to make the operation
@@ -295,7 +341,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Substraction
@@ -305,7 +351,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //multiplication
@@ -315,7 +361,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Dividiton
@@ -348,7 +394,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //OR
@@ -358,7 +404,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Equal
@@ -368,7 +414,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //Bigger
@@ -378,7 +424,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //lower
@@ -387,8 +433,8 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                     Ok(value) =>{
                         return_value=value;
                     }
-                    Err(_) =>{
-                            return Err(evaluator_error::ErrorType::InvalidType);
+                    Err(err) =>{
+                            return Err(err);
                     }
                 }
             }
@@ -399,7 +445,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             //lower or equal
@@ -409,7 +455,7 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
                         return_value=value;
                     }
                     //Returning code for invalid type
-                    Err(_) => return Err(evaluator_error::ErrorType::InvalidType),
+                    Err(err) => return Err(err),
                 }
             }
             _=>{
@@ -419,12 +465,12 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
         }
     }
     else{
-        match calculator::not(&val1){
+        match calculator::not(&val2){
             Ok(value) =>{
                 return_value=value;
             }
             //Returning code for invalid type
-            Err(_) => return Err(evaluator_error::ErrorType::InternarError),
+            Err(err) => return Err(err),
         }
     }
     //Putting the value at the stack to have it
@@ -454,7 +500,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
                     val=value::Value::set_as_float(number);
                 }
                 Err(_) =>{
-                    return Err(evaluator_error::ErrorType::NumericConversionError);
+                    return Err(evaluator_error::ErrorType::ConversionError{value:input,format:String::from("float")});
                 }
             }
         }
@@ -464,7 +510,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
                     val=value::Value::set_as_int(number);
                 }
                 Err(_) =>{
-                    return Err(evaluator_error::ErrorType::NumericConversionError);
+                    return Err(evaluator_error::ErrorType::ConversionError{value:input,format:String::from("int")});
                 }
             }
         }
@@ -474,7 +520,7 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
                     val=value::Value::set_as_uint(number);
                 }
                 Err(_) =>{
-                    return Err(evaluator_error::ErrorType::NumericConversionError);
+                    return Err(evaluator_error::ErrorType::ConversionError{value:input,format:String::from("uint")});
                 }
             }
         }
@@ -483,46 +529,35 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
     stack.push(val);
     Ok(true)
 }
-fn pop_traitment(variables:&mut HashMap<String, variable::Variable>,arrays:&mut HashMap<String, array::Array>,stack:&mut Vec<value::Value>,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
+fn pop_traitment(symbols:&mut SymbolTable,stack:&mut Vec<value::Value>,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
     let val = match stack.pop() {
         Some(value) => value,
         None => {
-                return Err(evaluator_error::ErrorType::StackEmpty);
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
         }
     };
     match ide{
         value_source::Identifier::Variable(name) =>{
-            if !variables.contains_key(&name){
-                return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() });
+            match symbols.set_variable_value(&name, val){
+                Ok(_) => return Ok(true),
+                Err(error) => return Err(error),
             }
-            let variable:&mut variable::Variable=variables.get_mut(&name).unwrap();
-                if !variable.set_value(val){
-                    return Err(evaluator_error::ErrorType::InvalidValue);
-            }
-            return Ok(true);
         }
         value_source::Identifier::Array { name, position } =>{
-            //Checking if the array was defined
-                if !arrays.contains_key(&name){
-                    //Code for array do not found
-                    return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
-                }
                 //Getting position in the array
-                let index:usize;
-                match get_position_array(variables, arrays, &position){
-                    Ok(num) => index=num,
+                let index:usize=match get_position_array(symbols, &position){
+                    Ok(num) => num,
                     Err(error) => return Err(error),
-                }
-                let array:&mut array::Array=arrays.get_mut(&name).unwrap();
-                match array.set_value(val, index){
-                    Ok(_) =>return Ok(true),
-                    Err(error) =>return Err(error),
+                };
+                match symbols.set_array_position_value(&name, index, val){
+                    Ok(_) => return Ok(true),
+                    Err(error) => return Err(error),
                 }
             }
     }
 }
 //Function to get position
-fn get_position_array(variables:& HashMap<String, variable::Variable>,arrays:& HashMap<String, array::Array>,position: &Box<ValueSource>)->Result<usize,evaluator_error::ErrorType>{
+fn get_position_array(symbols:&mut SymbolTable,position: &Box<ValueSource>)->Result<usize,evaluator_error::ErrorType>{
     match &**position{
         value_source::ValueSource::Literal(val) =>{
             if let value::ValueType::UInt(num)=val.kind{
@@ -535,24 +570,25 @@ fn get_position_array(variables:& HashMap<String, variable::Variable>,arrays:& H
         value_source::ValueSource::Identifier(identifier) =>{
             match identifier{
                 value_source::Identifier::Variable(name) =>{
-                    let val=match variables.get(name){
-                        Some(value) => value.get_value(),
-                        None =>return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
-                    };
-                    if let value::ValueType::UInt(num)=val.kind{
-                        return Ok(num as usize);
-                    }
-                    else{
-                        return Err(evaluator_error::ErrorType::InvalidType);
+                    match symbols.get_variable_value(name){
+                        Ok(value) =>{
+                            if let value::ValueType::UInt(num)=value.kind{
+                                return Ok(num);
+                            }
+                            else{
+                                return Err(evaluator_error::ErrorType::InvalidType);
+                            }
+                        }
+                        Err(error) => return Err(error),
                     }
                 }
                 value_source::Identifier::Array { name, position } =>{
                     //Checking if the array was defined
-                    if !arrays.contains_key(name){
+                    if !symbols.contains_array(name){
                         //Code for array do not found
                         return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
                     }
-                    match get_position_array(variables, arrays, position){
+                    match get_position_array(symbols, position){
                         Ok(num) => return Ok(num),
                         Err(error) => return Err(error),
                     }
@@ -560,4 +596,226 @@ fn get_position_array(variables:& HashMap<String, variable::Variable>,arrays:& H
             }
         }
     }
+}
+fn parse_traitment(stack:&mut Vec<value::Value>,format:&variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+    //Getting value in the top of the stack
+    let mut val = match stack.pop() {
+        Some(value) => value,
+        None => {
+                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
+        }
+    };
+    //Looking if the type is any
+    if *format==variable::VariableType::Any{
+        return Err(evaluator_error::ErrorType::InvalidType)
+    }
+    //Seeing the type of this value
+    val=match (&val.kind,format){
+        //Original is an text and we want a text
+        (value::ValueType::Text(_), variable::VariableType::Text) => val,
+        //Original is a text and we want a float
+        (value::ValueType::Text(text), variable::VariableType::Float) =>{
+            match text.parse::<f64>(){
+                Ok(num) => value::Value::set_as_float(num),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("float")}),
+            }
+        },
+        //Original is a text and we want a boolean
+        (value::ValueType::Text(text), variable::VariableType::Boolean) => value::Value::set_as_bool(text!=""),
+        //Original is a text and we want an int
+        (value::ValueType::Text(text), variable::VariableType::Int) =>{
+            match text.parse::<i64>(){
+                Ok(num) => value::Value::set_as_int(num),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("int")}),
+            }
+        },
+        //Original is a text and we want an uint
+        (value::ValueType::Text(text), variable::VariableType::UInt) => {
+            match text.parse::<usize>(){
+                Ok(num) => value::Value::set_as_uint(num),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("uint")}),
+            }
+        },
+        //Original is an uint and we want a text
+        (value::ValueType::UInt(num), variable::VariableType::Text) => value::Value::set_as_text(num.to_string()),
+        //Original is an uint and we want a float
+        (value::ValueType::UInt(num), variable::VariableType::Float) => value::Value::set_as_float(*num as f64),
+        //Original is an uint and we want a boolean
+        (value::ValueType::UInt(num), variable::VariableType::Boolean) => value::Value::set_as_bool(*num!=0),
+        //Original is an uint and we want an int
+        (value::ValueType::UInt(num), variable::VariableType::Int) => {
+            match i64::try_from(*num){
+                Ok(number) => value::Value::set_as_int(number),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format:String::from("int") }),
+            }
+        },
+        //Original is an uint and we want an uint
+        (value::ValueType::UInt(_), variable::VariableType::UInt) => val,
+        //Original is an int and we want a text
+        (value::ValueType::Int(num), variable::VariableType::Text) => value::Value::set_as_text(num.to_string()),
+        //Original is an int and we want a float
+        (value::ValueType::Int(num), variable::VariableType::Float) => value::Value::set_as_float(*num as f64),
+        //Original is an int and we want a boolean
+        (value::ValueType::Int(num), variable::VariableType::Boolean) =>value::Value::set_as_bool(*num!=0),
+        //Original is an int and we want an int
+        (value::ValueType::Int(_), variable::VariableType::Int) => val,
+        //Original is an int and we want an uint
+        (value::ValueType::Int(num), variable::VariableType::UInt) => {
+            match usize::try_from(*num){
+                Ok(number) => value::Value::set_as_uint(number),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format:String::from("uint") }),
+            }
+        },
+        //Original is a float and we want a text
+        (value::ValueType::Float(num), variable::VariableType::Text) => value::Value::set_as_text(num.to_string()),
+        //Original is a float and we want a float
+        (value::ValueType::Float(_), variable::VariableType::Float) => val,
+        //Original is a float and we want a boolean
+        (value::ValueType::Float(num), variable::VariableType::Boolean) => value::Value::set_as_bool(*num!=0.0),
+        //Original is a float and we want an int
+        (value::ValueType::Float(num), variable::VariableType::Int) => {
+            if num.is_finite()&&*num>=(i64::MIN as f64)&&*num<(i64::MAX as f64){
+                value::Value::set_as_int(*num as i64)
+            }
+            else{
+                return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format: String::from("int")})
+            }
+        },
+        //Original is a float and we want an uint
+        (value::ValueType::Float(num), variable::VariableType::UInt) => {
+            if num.is_finite()&&*num>=0.0&&*num<(usize::MAX as f64){
+                value::Value::set_as_uint(*num as usize)
+            }
+            else{
+                return Err(evaluator_error::ErrorType::ConversionError { value: num.to_string(), format: String::from("uint")})
+            }
+        },
+        //Original is a boolean and we want a text
+        (value::ValueType::Boolean(val), variable::VariableType::Text) => value::Value::set_as_text(val.to_string()),
+        //Original is a boolean and we want a float
+        (value::ValueType::Boolean(val), variable::VariableType::Float) =>{
+            if *val{
+                value::Value::set_as_float(1.0)
+            }
+            else{
+                value::Value::set_as_float(0.0)
+            }
+        },
+        //Original is a boolean and we want a boolean
+        (value::ValueType::Boolean(_), variable::VariableType::Boolean) => val,
+        //Original is a boolean and we want an int
+        (value::ValueType::Boolean(val), variable::VariableType::Int) => {
+            if *val{
+                value::Value::set_as_int(1)
+            }
+            else{
+                value::Value::set_as_int(0)
+            }
+        },
+        //Original is a boolean and we want a uint
+        (value::ValueType::Boolean(val), variable::VariableType::UInt) => {
+            if *val{
+                value::Value::set_as_uint(1)
+            }
+            else{
+                value::Value::set_as_uint(0)
+            }
+        },
+        _=>return Err(evaluator_error::ErrorType::InvalidType),
+    };
+    stack.push(val);
+    Ok(true)
+}
+
+//Struct for symbol table
+struct SymbolTable{
+    variables: HashMap<String, variable::Variable>,
+    arrays: HashMap<String,array::Array>,
+}
+//Functions for the symbol table
+impl SymbolTable{
+    pub fn new()->Self{
+        Self {
+            variables: HashMap::new(),
+             arrays: HashMap::new() 
+            }
+    }
+    //Checks if the identifier is used for arrays or variable
+    pub fn cointais_identifier(&self,ide:&String)->bool{
+        return self.variables.contains_key(ide)||self.arrays.contains_key(ide);
+    }
+    //Added variable in symbol table
+    pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        let variable=variable::Variable::new(kind);
+        self.variables.insert(name, variable);
+        Ok(true)
+    }
+    //Getting value from a variable
+    pub fn get_variable_value(&mut self,name:&String)->Result<value::Value,evaluator_error::ErrorType>{
+        let variable=match self.variables.get(name){
+            Some(variable) => variable,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        Ok(variable.get_value())
+    }
+    //Putting a value in a variable
+    pub fn set_variable_value(&mut self,name:&String,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
+        let variable=match self.variables.get_mut(name){
+            Some(var) => var,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        if !variable.set_value(val){
+            return Err(evaluator_error::ErrorType::InvalidValue)
+        }
+        Ok(true)
+    }
+
+    //Checking if the array exists
+    pub fn contains_array(&self,arr:&String)->bool{
+        return self.arrays.contains_key(arr);
+    }
+    //Added array in symbol table
+    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:Box<value_source::ValueSource>)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        let array=match get_position_array(&mut *self, &positions){
+            Ok(pos) => {
+                match array::Array::new(kind,pos){
+                    Ok(ar) => ar,
+                    Err(err) => return Err(err),
+                }},
+            Err(error) => return Err(error),
+        };
+        self.arrays.insert(name, array);
+        Ok(true)
+    }
+    //Getting value from a array position
+    pub fn get_array_position_value(&self,name:&String,position: usize)->Result<value::Value,evaluator_error::ErrorType>{
+        let array =match self.arrays.get(name){
+            Some(array) => array,
+            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() }),
+        };
+        let value=match array.get_value(position.clone()){
+            Ok(val) => val,
+            Err(error) => return Err(error),
+        };
+        Ok(value)
+    }
+    //Putting a value in a position in an array
+    pub fn set_array_position_value(&mut self,name:&String,position: usize,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
+        let array=match self.arrays.get_mut(name){
+            Some(arr) => arr,
+            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() }),
+        };
+        match array.set_value(val,position){
+            Ok(_) => Ok(true),
+            Err(err) => return Err(err),
+        }
+    }
+
+    
 }
