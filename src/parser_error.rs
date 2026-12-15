@@ -17,4 +17,5 @@ pub enum ErrorType{
     OpenParenthesisExpected,
     CloseParenthesisExpected,
     CommaExpected,
+    StructureExpected,
 }

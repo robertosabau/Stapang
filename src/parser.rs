@@ -909,6 +909,12 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
 fn get_parameter(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<parameter::Parameter,parser_error::ErrorType>{
     let name:String;
     let mut kind=variable::VariableType::Any;
+    //Checking which type of parameter is
+    let style= match token.kind{
+        tokens::TokenType::Var=>parameter::ParameterType::Variable,
+        tokens::TokenType::Arr=>parameter::ParameterType::Array,
+        _=> return Err(parser_error::ErrorType::StructureExpected),
+    };
     //Checking if their is an identifier
     if token.kind!=tokens::TokenType::Ide{
         return Err(parser_error::ErrorType::IdentifierExpected);
@@ -922,5 +928,5 @@ fn get_parameter(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
     if !there_is_a_type(&mut kind, token, tokens, index, &mut node_tokens){
         return Err(parser_error::ErrorType::TypeExpected);
     }
-    Ok(parameter::Parameter::new(name,kind))
+    Ok(parameter::Parameter::new(name,kind,style))
 }
