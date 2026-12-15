@@ -4,10 +4,8 @@ use std::io;
 
 //Function to start the evaluation
 pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::EvaluatorError>{
-    //Struct for symbols
+    //Struct for symbols and stack
     let mut symbols=SymbolTable::new();
-    //The stack of the system
-    let mut stack:Vec<value::Value>=Vec::new();
     //Loop for get all the symbols declared in the code
     for node in &nodes{
         match node.kind{
@@ -20,7 +18,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
             _=>continue,
         }
     }
-    match evaluate_nodes(nodes,&mut symbols,&mut stack){
+    match evaluate_nodes(nodes,&mut symbols){
         Ok(boolean)=>{
             return Ok(boolean);
         }
@@ -30,14 +28,14 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     }
 }
 //Function to send the node where it has to go
-fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut Vec<value::Value>)->Result<bool, evaluator_error::EvaluatorError>{
+fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<bool, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
         match node.kind{
             node::NodeType::AddNode|node::NodeType::AndNode|node::NodeType::GreaterEquNode|node::NodeType::GreaterNode|node::NodeType::DivNode
             |node::NodeType::EquNode|node::NodeType::LessEquNode|node::NodeType::SubNode|node::NodeType::MultNode|node::NodeType::ModNode
             |node::NodeType::LessNode|node::NodeType::OrNode|node::NodeType::NotNode =>{
-                match operation_treatment(&mut stack, &node.kind){
+                match operation_treatment(&mut symbols, &node.kind){
                     Ok(_) => continue,
                     Err(error) =>{
                         let error=evaluator_error::EvaluatorError{
@@ -60,13 +58,13 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 return Ok(false);
             }
             node::NodeType::Popnode { ide } =>{
-                match pop_traitment(symbols, stack,ide){
+                match pop_traitment(symbols,ide){
                     Ok(_) =>{}
                     Err(error) =>return Err(evaluator_error::EvaluatorError{kind:error,line:node.tokens[0].line}),
                 }
             }
             node::NodeType::Pushnode { .. } =>{
-                match push_traitment(&mut stack, &node.kind,symbols){
+                match push_traitment( &node.kind,&mut symbols){
                     Ok(_) => continue,
                     Err(error) => {
                         let err=evaluator_error::EvaluatorError{
@@ -78,7 +76,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
             }
             node::NodeType::PrintNode{ln,newline} =>{
-                match print_traitment(&mut stack,&ln,&newline){
+                match print_traitment(&mut symbols,&ln,&newline){
                     Ok(_) => {},
                     Err(err) =>{ 
                         let error=evaluator_error::EvaluatorError{
@@ -91,9 +89,9 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
             },
             node::NodeType::IfNode { instructions,else_instructions } =>{
                 //Getting the value in the stack
-                let value=match stack.pop(){
-                    Some(value) => value,
-                    None =>{
+                let value=match symbols.pop_stack(){
+                    Ok(value) => value,
+                    Err(_) =>{
                             return Err(evaluator_error::EvaluatorError {
                                 kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
@@ -109,14 +107,14 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
                 //Executing instruction in case of true
                 if value.is_a_true(){
-                    match evaluate_nodes(instructions, symbols, stack){
+                    match evaluate_nodes(instructions, symbols){
                         Ok(_) => continue,
                         Err(error) => return Err(error),
                     }
                 }
                 //Executing instruction in case of false
                 else{
-                    match evaluate_nodes(else_instructions, symbols, stack){
+                    match evaluate_nodes(else_instructions, symbols){
                         Ok(_) => continue,
                         Err(error) => return Err(error),
                     }
@@ -124,9 +122,9 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
             }
             node::NodeType::WhileNode { instructions } => {
                 //Getting the value in the stack
-                let mut value=match stack.pop(){
-                    Some(value) => value,
-                    None =>{
+                let mut value=match symbols.pop_stack(){
+                    Ok(value) => value,
+                    Err(_) =>{
                             return Err(evaluator_error::EvaluatorError {
                                 kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
@@ -143,14 +141,14 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
                 //Entering a while if the value was a boolean true
                 while value.is_a_true(){
-                    match evaluate_nodes(instructions.clone(), symbols, stack){
+                    match evaluate_nodes(instructions.clone(), symbols){
                         Ok(_) =>{}
                         Err(error) => return Err(error),
                     }
                     //Getting the value in the stack
-                    value=match stack.pop(){
-                        Some(value) => value,
-                        None =>{
+                    value=match symbols.pop_stack(){
+                        Ok(value) => value,
+                        Err(_) =>{
                             return Err(evaluator_error::EvaluatorError {
                                 kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
                                 line: node.tokens[0].line 
@@ -168,7 +166,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
             }
             node::NodeType::ReadNode {format} => {
-                match treatment_read(stack, &format){
+                match treatment_read(symbols, &format){
                     Ok(_) =>{}
                     Err(error) => {
                         let err=evaluator_error::EvaluatorError{
@@ -180,7 +178,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
             }
             node::NodeType::Copynode { ide } =>{
-                match copy_traitment(stack, ide, symbols){
+                match copy_traitment( ide, symbols){
                     Ok(_) =>{},
                     Err(err) =>{
                         let err=evaluator_error::EvaluatorError{
@@ -192,7 +190,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                 }
             }
             node::NodeType::ParseNode { format } =>{
-                match parse_traitment(stack, &format){
+                match parse_traitment(symbols, &format){
                     Ok(_) => {},
                     Err(err) =>{
                         let err=evaluator_error::EvaluatorError{
@@ -209,17 +207,15 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
     Ok(true)
 }
 //Function to make the traitment of the print instruction
-fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->Result<bool,evaluator_error::ErrorType>{
+fn print_traitment(symbols:&mut SymbolTable,jump:&bool,nl:&bool)->Result<bool,evaluator_error::ErrorType>{
     if *jump&&*nl{
         println!();
         return Ok(true);
     }
     //Pop of the stack
-    let value = match stack.pop() {
-        Some(value) => value,
-        None => {
-            return Ok(false);
-        }
+    let value= match symbols.pop_stack(){
+        Ok(val) => val,
+        Err(_) => return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0}),
     };
     let text=match value.kind{
         value::ValueType::Text(text) =>text,
@@ -240,16 +236,14 @@ fn print_traitment(stack:&mut Vec<value::Value>,jump:&bool,nl:&bool)->Result<boo
     Ok(true)
 }
 //Function to make the traitment of the copy instruction
-fn copy_traitment(stack:&mut Vec<value::Value>,ide:value_source::Identifier,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
-    let val = match stack.last() {
-        Some(value) => value,
-        None => {
-                return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
-        }
+fn copy_traitment(ide:value_source::Identifier,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
+    let value= match symbols.copy_stack(){
+        Ok(val) => val,
+        Err(_) => return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0}),
     };
     match ide{
         value_source::Identifier::Variable(name) =>{
-            match symbols.set_variable_value(&name, val.clone()){
+            match symbols.set_variable_value(&name, value){
                 Ok(_) => return Ok(true),
                 Err(error) => return Err(error),
             }
@@ -260,7 +254,7 @@ fn copy_traitment(stack:&mut Vec<value::Value>,ide:value_source::Identifier,symb
                     Ok(num) => num,
                     Err(error) => return Err(error),
                 };
-                match symbols.set_array_position_value(&name, index, val.clone()){
+                match symbols.set_array_position_value(&name, index, value){
                     Ok(_) => return Ok(true),
                     Err(error) => return Err(error),
                 }
@@ -268,13 +262,13 @@ fn copy_traitment(stack:&mut Vec<value::Value>,ide:value_source::Identifier,symb
     }
 }
 //Function to make the traitment of the push instruction
-fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
+fn push_traitment(node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     //Checking if we have entered with the correct node to get the atributes
     if let node::NodeType::Pushnode {value} = node {
         //Checking if a literal value
         if let value_source::ValueSource::Literal(value_to_push)=value{
             //Push the value directly
-            stack.push(value_to_push.clone());
+            symbols.push_stack(value_to_push.clone());
             //Code for ok status
             return Ok(true);
         }
@@ -288,7 +282,7 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut
                             if value.is_a_null(){
                                     return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
                                 }
-                            stack.push(value);
+                            symbols.push_stack(value);
                             }
                         Err(error) => return Err(error),
                     }
@@ -306,7 +300,7 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut
                             if val.is_a_null(){
                                 return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
                             }
-                            stack.push(val);
+                            symbols.push_stack(val);
                             return Ok(true);
                         }
                         Err(error) => return Err(error),
@@ -326,11 +320,11 @@ fn push_traitment(stack:&mut Vec<value::Value>,node:&node::NodeType,symbols:&mut
     }
 }
 //Function to treat an operation
-fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Result<bool,evaluator_error::ErrorType>{
+fn operation_treatment(symbols:&mut SymbolTable,node:&node::NodeType)->Result<bool,evaluator_error::ErrorType>{
     let return_value;
-    let val2 = match stack.pop() {
-        Some(value) => value,
-        None => {
+    let val2 = match symbols.pop_stack() {
+        Ok(value) => value,
+        Err(_) => {
             if *node==node::NodeType::NotNode{
                 return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
             }
@@ -338,9 +332,9 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
         }
     };
     if *node!=node::NodeType::NotNode{
-        let val1 = match stack.pop() {
-            Some(value) => value,
-            None => {
+        let val1 = match symbols.pop_stack() {
+            Ok(value) => value,
+            Err(_) => {
                 //Code for error of not element in stack
                 return Err(evaluator_error::ErrorType::StackEmpty{expected:2,found:1});
             }
@@ -487,11 +481,11 @@ fn operation_treatment(stack:&mut Vec<value::Value>,node:&node::NodeType)->Resul
         }
     }
     //Putting the value at the stack to have it
-    stack.push(return_value);
+    symbols.push_stack(return_value);
     //Code for everything okey
     Ok(true)
 }
-fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+fn treatment_read(symbols:&mut SymbolTable,format:&variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
     let val;
     if !(format.valid_to_read()){
         return Err(evaluator_error::ErrorType::InvalidType);
@@ -539,13 +533,13 @@ fn treatment_read(stack:&mut Vec<value::Value>,format:&variable::VariableType)->
         }
         _=>unreachable!(),
     }
-    stack.push(val);
+    symbols.push_stack(val);
     Ok(true)
 }
-fn pop_traitment(symbols:&mut SymbolTable,stack:&mut Vec<value::Value>,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
-    let val = match stack.pop() {
-        Some(value) => value,
-        None => {
+fn pop_traitment(symbols:&mut SymbolTable,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
+    let val = match symbols.pop_stack() {
+        Ok(value) => value,
+        Err(_) => {
                 return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
         }
     };
@@ -610,11 +604,11 @@ fn get_position_array(symbols:&mut SymbolTable,position: &Box<ValueSource>)->Res
         }
     }
 }
-fn parse_traitment(stack:&mut Vec<value::Value>,format:&variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+fn parse_traitment(symbols:&mut SymbolTable,format:&variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
     //Getting value in the top of the stack
-    let mut val = match stack.pop() {
-        Some(value) => value,
-        None => {
+    let mut val = match symbols.pop_stack() {
+        Ok(value) => value,
+        Err(_) => {
                 return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0});
         }
     };
@@ -736,7 +730,7 @@ fn parse_traitment(stack:&mut Vec<value::Value>,format:&variable::VariableType)-
         },
         _=>return Err(evaluator_error::ErrorType::InvalidType),
     };
-    stack.push(val);
+    symbols.push_stack(val);
     Ok(true)
 }
 
@@ -745,6 +739,7 @@ struct SymbolTable{
     variables: HashMap<String, variable::Variable>,
     arrays: HashMap<String,array::Array>,
     symbols: HashMap<String,symbols::Symbols>,
+    stack: Vec<value::Value>,
 }
 //Functions for the symbol table
 impl SymbolTable{
@@ -753,7 +748,26 @@ impl SymbolTable{
             variables: HashMap::new(),
             arrays: HashMap::new(),
             symbols: HashMap::new(),
+            stack: Vec::new(),
             }
+    }
+    //Function to pop a value from the stack
+    pub fn pop_stack(&mut self)->Result<value::Value,bool>{
+        match self.stack.pop(){
+            Some(val) => return Ok(val),
+            None => return Err(false),
+        }
+    }
+    //Function to copy a value from the stack
+    pub fn copy_stack(&mut self)->Result<value::Value,bool>{
+        match self.stack.last(){
+            Some(val) => return Ok(val.clone()),
+            None => return Err(false),
+        }
+    }
+    //Function to push a value from the stack
+    pub fn push_stack(&mut self,value:value::Value){
+        self.stack.push(value);
     }
     //Checks if the identifier is used for arrays or variable
     pub fn cointais_identifier(&self,ide:&String)->bool{
