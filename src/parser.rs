@@ -1,3 +1,5 @@
+use crate::parameter;
+use crate::symbols;
 use crate::tokens;
 use crate::node;
 use crate::parser_error;
@@ -116,7 +118,15 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::Function=>{
-
+                match is_function(token, tokens, index) {
+                    Ok(node)=>{
+                        *index+=1;
+                        return Ok(node);
+                    },
+                    Err(error)=>{
+                        return Err(error);
+                    }
+                }
             }
             _=>{
                 let error=parser_error::ParserError{
@@ -741,7 +751,10 @@ fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index
 fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
+    let mut nodes:Vec<node::Node>=Vec::new();
     let name:String;
+    let kind:symbols::FunctionReturnType;
+    let mut parameters:Vec<parameter::Parameter>=Vec::new();
     //Checking if there is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
@@ -759,4 +772,143 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
         };
         return Err(error);
     }
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseParenthesisExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    while token.kind!=tokens::TokenType::CPA{
+        match get_parameter(token,tokens,index,&mut node_tokens){
+          Ok(parameter)=>parameters.push(parameter),
+          Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line}),
+        }
+        //Checking if there is a comma
+        if !check_if_is_token(tokens::TokenType::COM, token, tokens, index, &mut node_tokens){
+            let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CommaExpected,
+            line: token.line,
+        };
+        return Err(error);
+        }
+        //Checking if there is a token
+        if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseParenthesisExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    }
+    //Checking if there is a open parenthesis
+    if token.kind==tokens::TokenType::CPA{
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseParenthesisExpected ,
+            line: token.line
+        };
+        return Err(error);
+    }
+    //Checking if there is not a token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    match token.kind{
+        tokens::TokenType::OCB=>{
+            //Returning value is none
+            kind=symbols::FunctionReturnType::None;
+        },
+        tokens::TokenType::COL=>{
+            let mut type_kind=variable::VariableType::Any;
+            if !there_is_a_type(&mut type_kind, token, tokens, index, &mut node_tokens){
+                let error=parser_error::ParserError{
+                    kind: parser_error::ErrorType::TypeExpected,
+                    line: token.line,
+                };
+                return Err(error);
+            }
+            match type_kind{
+                variable::VariableType::Text => kind=symbols::FunctionReturnType::String,
+                variable::VariableType::Float => kind=symbols::FunctionReturnType::Float,
+                variable::VariableType::Boolean => kind=symbols::FunctionReturnType::Bool,
+                variable::VariableType::Int => kind=symbols::FunctionReturnType::Int,
+                variable::VariableType::UInt => kind=symbols::FunctionReturnType::Uint,
+                variable::VariableType::Any => kind=symbols::FunctionReturnType::Any,
+            }
+            //Checking if their is an open curvy bracked to start the secuence of sentences of the while
+            if !check_if_is_token(tokens::TokenType::OCB,token, tokens, index, &mut node_tokens){
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
+                line: token.line,
+            };
+            return Err(error);
+            }
+        }
+        _=> return Err(parser_error::ParserError{
+            kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
+            line: token.line})
+    }
+    //Checking if there is an token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
+                line: token.line,
+        };
+        return Err(error);
+    }
+    while *index<tokens.len()&&token.kind!=tokens::TokenType::CCB{
+        match generate_node(token, tokens, index){
+            Ok(list)=>{
+                nodes.push(list);
+            }
+            Err(error)=>{
+                return Err(error);
+            }
+        }
+        *index-=1;
+        if !there_is_a_token(token, tokens, index, &mut node_tokens){
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
+                line: token.line,
+            };
+            return Err(error);
+        }
+    }
+    if token.kind!=tokens::TokenType::CCB{
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    node_tokens.push(tokens[*index].clone());
+    node=node::Node {
+        kind: node::NodeType::FunctionNode { name, parameters, return_value: kind }, 
+        tokens: node_tokens
+    };
+    Ok(node)
+
+    
+}
+fn get_parameter(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<parameter::Parameter,parser_error::ErrorType>{
+    let name:String;
+    let mut kind=variable::VariableType::Any;
+    //Checking if their is an identifier
+    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+        return Err(parser_error::ErrorType::IdentifierExpected);
+    }
+    name=token.value.clone();
+    //Checking if there is an colon to enter the type of the variable
+    if !check_if_is_token(tokens::TokenType::COL,token, tokens, index, &mut node_tokens){
+        return Err(parser_error::ErrorType::ColonExpected);
+    }
+    //Checking if there is an type for the array
+    if !there_is_a_type(&mut kind, token, tokens, index, &mut node_tokens){
+        return Err(parser_error::ErrorType::TypeExpected);
+    }
+    Ok(parameter::Parameter::new(name,kind))
 }

@@ -1,15 +1,15 @@
 use crate::parameter;
-
-enum Symbols{
-    Function{name:String,parameters:Vec<parameter::Parameter>,return_value:FunctionReturnType}
+#[derive(PartialEq,Clone,Debug)]
+pub enum Symbols{
+    Function{parameters:Vec<parameter::Parameter>,return_value:FunctionReturnType}
 }
-
-enum FunctionReturnType{
+#[derive(PartialEq,Clone,Debug)]
+pub enum FunctionReturnType{
     Uint,
     Int,
     Float,
     String,
     Bool,
     Any,
-    Void
+    None
 }

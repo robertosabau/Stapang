@@ -56,6 +56,7 @@ pub enum TokenType{
     OBR, //Open Bracket
     CBR, //Close Bracket
     COL, //Colon
+    COM, //Comma
     NEL, //Newline
     EOL, // End of Line
 }

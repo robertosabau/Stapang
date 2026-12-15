@@ -142,6 +142,9 @@ fn show_parser_error(error:ParserError){
         parser_error::ErrorType::CloseParenthesisExpected => {
             eprintln!("Syntax Error: ')' expected in line {}",error.line);
         }
+        parser_error::ErrorType::CommaExpected => {
+            eprintln!("Syntax Error: ',' expected in line {}",error.line);
+        }
     }
     eprint!("\x1b[0m");
 }

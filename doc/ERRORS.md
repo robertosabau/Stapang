@@ -487,3 +487,18 @@ function addition ( { # This triggers the error.
     print;
 }
 ```
+## 0x0022 — Comma Expected
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when an instructions expects a comma and does not found one.
+Example:
+
+```stapang
+function addition (num2:int num1:int) { # This triggers the error.
+    push "hello";
+    print;
+}
+```

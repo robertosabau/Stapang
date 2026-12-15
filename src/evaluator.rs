@@ -1,4 +1,4 @@
-use crate::{array, calculator, evaluator_error, node, value::{self}, value_source::{self, ValueSource}, variable};
+use crate::{array, calculator, evaluator_error, node, parameter, symbols, value::{self}, value_source::{self, ValueSource}, variable};
 use std::collections::HashMap;
 use std::io;
 
@@ -8,6 +8,18 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     let mut symbols=SymbolTable::new();
     //The stack of the system
     let mut stack:Vec<value::Value>=Vec::new();
+    //Loop for get all the symbols declared in the code
+    for node in &nodes{
+        match node.kind{
+            node::NodeType::FunctionNode { ref name, ref parameters, ref return_value }=>{
+                match symbols.add_function(name.to_string(), parameters.to_vec(), return_value.clone()){
+                    Ok(_) => continue,
+                    Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line}),
+                }
+            }
+            _=>continue,
+        }
+    }
     match evaluate_nodes(nodes,&mut symbols,&mut stack){
         Ok(boolean)=>{
             return Ok(boolean);
@@ -191,6 +203,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,symbols:&mut SymbolTable,mut stack:&mut 
                     },
                 }
             }
+            node::NodeType::FunctionNode { .. } => continue,
         }
     }
     Ok(true)
@@ -731,18 +744,20 @@ fn parse_traitment(stack:&mut Vec<value::Value>,format:&variable::VariableType)-
 struct SymbolTable{
     variables: HashMap<String, variable::Variable>,
     arrays: HashMap<String,array::Array>,
+    symbols: HashMap<String,symbols::Symbols>,
 }
 //Functions for the symbol table
 impl SymbolTable{
     pub fn new()->Self{
         Self {
             variables: HashMap::new(),
-             arrays: HashMap::new() 
+            arrays: HashMap::new(),
+            symbols: HashMap::new(),
             }
     }
     //Checks if the identifier is used for arrays or variable
     pub fn cointais_identifier(&self,ide:&String)->bool{
-        return self.variables.contains_key(ide)||self.arrays.contains_key(ide);
+        return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.symbols.contains_key(ide);
     }
     //Added variable in symbol table
     pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
@@ -816,6 +831,13 @@ impl SymbolTable{
             Err(err) => return Err(err),
         }
     }
-
+    //Add a function
+    pub fn add_function(&mut self,name:String,parameters:Vec<parameter::Parameter>,return_value:symbols::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
+        if self.symbols.contains_key(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        self.symbols.insert(name,symbols::Symbols::Function {parameters, return_value });
+        Ok(true)
+    }
     
 }
