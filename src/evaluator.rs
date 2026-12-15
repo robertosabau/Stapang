@@ -11,8 +11,8 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     //Loop for get all the symbols declared in the code
     for node in &nodes{
         match node.kind{
-            node::NodeType::FunctionNode { ref name, ref parameters, ref return_value }=>{
-                match symbols.add_function(name.to_string(), parameters.to_vec(), return_value.clone()){
+            node::NodeType::FunctionNode { ref name, ref parameters, ref return_value,ref actions }=>{
+                match symbols.add_function(name.to_string(), parameters.to_vec(),actions.to_vec(), return_value.clone()){
                     Ok(_) => continue,
                     Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line}),
                 }
@@ -832,11 +832,11 @@ impl SymbolTable{
         }
     }
     //Add a function
-    pub fn add_function(&mut self,name:String,parameters:Vec<parameter::Parameter>,return_value:symbols::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
+    pub fn add_function(&mut self,name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
         if self.symbols.contains_key(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
-        self.symbols.insert(name,symbols::Symbols::Function {parameters, return_value });
+        self.symbols.insert(name,symbols::Symbols::Function {parameters, return_value,actions });
         Ok(true)
     }
     

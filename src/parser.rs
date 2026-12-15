@@ -784,25 +784,37 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
           Ok(parameter)=>parameters.push(parameter),
           Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line}),
         }
-        //Checking if there is a comma
-        if !check_if_is_token(tokens::TokenType::COM, token, tokens, index, &mut node_tokens){
-            let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::CommaExpected,
-            line: token.line,
-        };
-        return Err(error);
-        }
         //Checking if there is a token
         if !there_is_a_token(token, tokens, index, &mut node_tokens){
-        let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::CloseParenthesisExpected,
-            line: token.line,
-        };
-        return Err(error);
-    }
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::CloseParenthesisExpected,
+                line: token.line,
+            };
+            return Err(error);
+        }
+        match token.kind{
+            tokens::TokenType::COM=>{
+                //Checking if there is another token
+                if !there_is_a_token(token, tokens, index, &mut node_tokens){
+                let error=parser_error::ParserError{
+                    kind: parser_error::ErrorType::CloseParenthesisExpected,
+                    line: token.line,
+                };
+                return Err(error);
+                }
+            }
+            tokens::TokenType::CPA=>continue,
+            _=>{
+                let error=parser_error::ParserError{
+                    kind: parser_error::ErrorType::CommaExpected,
+                    line: token.line,
+                };
+                return Err(error);
+            },
+        }
     }
     //Checking if there is a open parenthesis
-    if token.kind==tokens::TokenType::CPA{
+    if token.kind!=tokens::TokenType::CPA{
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected ,
             line: token.line
@@ -887,7 +899,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
     }
     node_tokens.push(tokens[*index].clone());
     node=node::Node {
-        kind: node::NodeType::FunctionNode { name, parameters, return_value: kind }, 
+        kind: node::NodeType::FunctionNode { name, parameters, return_value: kind,actions:nodes }, 
         tokens: node_tokens
     };
     Ok(node)
@@ -898,7 +910,7 @@ fn get_parameter(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
     let name:String;
     let mut kind=variable::VariableType::Any;
     //Checking if their is an identifier
-    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+    if token.kind!=tokens::TokenType::Ide{
         return Err(parser_error::ErrorType::IdentifierExpected);
     }
     name=token.value.clone();

@@ -3,6 +3,7 @@ use crate::value_source;
 use crate::variable;
 use crate::parameter;
 use crate::symbols;
+use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]
 pub struct Node{
@@ -22,7 +23,7 @@ pub enum NodeType{
     ArrNode {name: String,positions:Box<value_source::ValueSource>,kind:variable::VariableType},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
-    FunctionNode{name:String,parameters:Vec<parameter::Parameter>,return_value:symbols::FunctionReturnType},
+    FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType},
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction
