@@ -115,6 +115,9 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                     }
                 }
             },
+            tokens::TokenType::Function=>{
+
+            }
             _=>{
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::KeyWorldExpected,
@@ -733,5 +736,27 @@ fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index
                 line: token.line,
             };
             return Err(error);}
+    }
+}
+fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+    let node: node::Node;
+    let name:String;
+    //Checking if there is an identifier
+    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::IdentifierExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    };
+    name=token.value.clone();
+    //Checking if there is a open parenthesis
+    if !check_if_is_token(tokens::TokenType::OPA, token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::OpenParenthesisExpected ,
+            line: token.line,
+        };
+        return Err(error);
     }
 }

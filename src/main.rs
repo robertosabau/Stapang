@@ -17,6 +17,8 @@ mod evaluator_error;
 mod array;
 mod calculator;
 mod value_source;
+mod symbols;
+mod parameter;
 fn main() {
     //Obtaining args
     let args: Vec<String> = env::args().collect();
@@ -133,6 +135,12 @@ fn show_parser_error(error:ParserError){
         }
         parser_error::ErrorType::IdentifierExpected =>{
             eprintln!("Syntax Error: Identifier expected in line {}",error.line);
+        }
+        parser_error::ErrorType::OpenParenthesisExpected => {
+            eprintln!("Syntax Error: '(' expected in line {}",error.line);
+        }
+        parser_error::ErrorType::CloseParenthesisExpected => {
+            eprintln!("Syntax Error: ')' expected in line {}",error.line);
         }
     }
     eprint!("\x1b[0m");

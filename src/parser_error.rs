@@ -14,4 +14,6 @@ pub enum ErrorType{
     ColonExpected,
     TypeExpected,
     IdentifierExpected,
+    OpenParenthesisExpected,
+    CloseParenthesisExpected,
 }

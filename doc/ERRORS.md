@@ -457,3 +457,33 @@ push 1;
 push 9223372036854775807;
 add; # This triggers the error.
 ```
+## 0x0020 — Open Parenthesis Expected
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when an instructions expects an open parenthesis and does not found one.
+Example:
+
+```stapang
+function addition { # This triggers the error.
+    push "hello";
+    print;
+}
+```
+## 0x0021 — Close Parenthesis Expected
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when an instructions expects a close parenthesis and does not found one.
+Example:
+
+```stapang
+function addition ( { # This triggers the error.
+    push "hello";
+    print;
+}
+```
