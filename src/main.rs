@@ -210,6 +210,9 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::SymbolNotDefined{name } => {
             eprintln!("Runtime Error: {} not defined in line {}",name,error.line)
         }
+        evaluator_error::ErrorType::InvalidArgument => {
+            eprintln!("Runtime Error: Invalid Argument in line {}",name,error.line)
+        }
     }
     eprint!("\x1b[0m");
 }

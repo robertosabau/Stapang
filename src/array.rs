@@ -1,7 +1,8 @@
 use crate::{ evaluator_error::{self}, value};
 use crate::variable;
+#[derive(Clone)]
 pub struct Array{
-    kind: variable::VariableType,
+    pub kind: variable::VariableType,
     values: Vec<value::Value>,
     positions:usize,
 }

@@ -521,7 +521,7 @@ function addition ( num2:int, var num1:int) { # This triggers the error.
 
 ## 0x0024 — Symbol not defined
 
-**Type:** Syntax Error
+**Type:** Runtime Error
 
 ### Description
 
@@ -530,4 +530,25 @@ Example:
 
 ```stapang
 do addition(); # This triggers the error.
+```
+
+## 0x0025 — Invalid Argument
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when a the programmer calls a function with an invalid argument.
+Example:
+
+```stapang
+
+function addition(var x:int){
+    push "Hello";
+    print;
+}
+
+arr z[3]:int;
+
+do addition(z); # This triggers the error.
 ```

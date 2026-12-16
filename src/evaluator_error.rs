@@ -20,4 +20,5 @@ pub enum ErrorType{
     AritmeticOverflow{operator:String,num1:String,num2:String},
     MemoryAllocationFailed{byte:usize},
     SymbolNotDefined{name:String},
+    InvalidArgument,
 }

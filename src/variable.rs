@@ -1,6 +1,7 @@
 use crate::{evaluator_error, value};
+#[derive(Clone)]
 pub struct Variable{
-    kind: VariableType,
+    pub kind: VariableType,
     value: value::Value,
 }
 #[derive(PartialEq,Clone,Debug)]
@@ -12,6 +13,7 @@ pub enum VariableType{
     UInt,
     Any,
 }
+
 impl Variable{
     //Constructor of a Variable
     pub fn new(kind:VariableType)->Self{

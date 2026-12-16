@@ -1,5 +1,5 @@
 use crate::{array, calculator, evaluator_error, node, parameter, symbols, value::{self}, value_source::{self, ValueSource}, variable};
-use std::collections::HashMap;
+use std::{collections::HashMap, range};
 use std::io;
 
 //Function to start the evaluation
@@ -752,13 +752,87 @@ fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::Valu
         //Continue in case there is only a variable, checking if the variable is defined
 }
 
-fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>)->Result<bool,evaluator_error::EvaluatorError>{
+fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize)->Result<bool,evaluator_error::EvaluatorError>{
+    let mut local_symbols=SymbolTable::new();
+    let actions_to_do;
+    let parameters_expected;
+    let type_return;
     //Checking if the identifier exists
     if !symbols.cointais_identifier(name){
-        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name }})
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line});
     }
+    //Case is a function
+    match symbols.get_function(name){
+        Some(function) =>{
+            if let symbols::Symbols::Function { parameters, actions, return_value }=function{
+                parameters_expected=parameters;
+                actions_to_do=actions;
+                type_return=return_value;
+            }
+        },
+        None =>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line}),
+    }
+    //checking if parameters are not okey
+    if !is_correct_parameter(&mut local_symbols, symbols, &arguments, parameters){
+        
+    }
+
+
 }
 
+
+//Function to check if all the parameters are okey, and if they are okay are saved in symbols
+fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,arguments:&Vec<value_source::ValueSource>,parameters:&Vec<parameter::Parameter>)->bool{
+    for index in 0..arguments.len(){
+        if !index<parameters.len(){
+            return false;
+        }
+        match (arguments[index].clone(),parameters[index].style.clone()){
+            //Literal as given argument and variable as expected argument
+            (ValueSource::Literal(value), parameter::ParameterType::Variable) => todo!(),
+            //Literal as given argument and array as expected argument
+            (ValueSource::Literal(_), parameter::ParameterType::Array) => return false,
+            //Identifier as given argument and variable as expected argument
+            (ValueSource::Identifier(identifier), parameter::ParameterType::Variable) =>{
+                match identifier{
+                    value_source::Identifier::Variable(name) =>{
+                        //Getting the variable
+                        match symbols.get_variable(&name){
+                            Ok(var) => {
+                                if var.kind==parameters[index].kind{
+                                    local_symbols.add_existent_variable(parameters[index].name.clone(), var);
+                                    return true;
+                                }
+                            },
+                            Err(_) => return false,
+                        }
+                    },
+                    value_source::Identifier::Array { .. } =>return false,
+                }
+            },
+            //Identifier as given argument and array as expected argument
+            (ValueSource::Identifier(identifier), parameter::ParameterType::Array) => {
+                match identifier{
+                    value_source::Identifier::Variable(..) =>return false,
+                    value_source::Identifier::Array { name,.. } =>{
+                        //Getting the variable
+                        match symbols.get_array(&name){
+                            Ok(var) => {
+                                if var.kind==parameters[index].kind{
+                                    local_symbols.add_existent_array(parameters[index].name.clone(), var);
+                                    return true;
+                                }
+                            },
+                            Err(_) => return false,
+                        }
+                    },
+                }
+            },
+            
+        }
+    }
+    true
+}
 
 //Struct for symbol table
 struct SymbolTable{
@@ -799,6 +873,10 @@ impl SymbolTable{
     pub fn cointais_identifier(&self,ide:&String)->bool{
         return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.symbols.contains_key(ide);
     }
+    //Checks if is an variable
+    pub fn is_variable(&self,ide:&String)->bool{
+        self.variables.contains_key(ide)
+    }
     //Added variable in symbol table
     pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){
@@ -808,6 +886,14 @@ impl SymbolTable{
         self.variables.insert(name, variable);
         Ok(true)
     }
+    //Added an existent variable
+    pub fn add_existent_variable(&mut self,name:String,var:variable::Variable)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        self.variables.insert(name, var);
+        Ok(true)
+    }
     //Getting value from a variable
     pub fn get_variable_value(&mut self,name:&String)->Result<value::Value,evaluator_error::ErrorType>{
         let variable=match self.variables.get(name){
@@ -815,6 +901,14 @@ impl SymbolTable{
             None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
         };
         Ok(variable.get_value())
+    }
+    //Get the variable
+    pub fn get_variable(&mut self,name:&String)->Result<variable::Variable,evaluator_error::ErrorType>{
+        let variable=match self.variables.get(name){
+            Some(variable) => variable,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        Ok(variable.clone())
     }
     //Putting a value in a variable
     pub fn set_variable_value(&mut self,name:&String,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
@@ -848,6 +942,22 @@ impl SymbolTable{
         self.arrays.insert(name, array);
         Ok(true)
     }
+    //Added array in symbol table
+    pub fn add_existent_array(&mut self,name:String,arr:array::Array)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+        }
+        self.arrays.insert(name, arr);
+        Ok(true)
+    }
+    //Get the variable
+    pub fn get_array(&mut self,name:&String)->Result<array::Array,evaluator_error::ErrorType>{
+        let array=match self.arrays.get(name){
+            Some(array) => array,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        Ok(array.clone())
+    }
     //Getting value from a array position
     pub fn get_array_position_value(&self,name:&String,position: usize)->Result<value::Value,evaluator_error::ErrorType>{
         let array =match self.arrays.get(name){
@@ -879,5 +989,22 @@ impl SymbolTable{
         self.symbols.insert(name,symbols::Symbols::Function {parameters, return_value,actions });
         Ok(true)
     }
+    //Check if is a function
+    fn is_function(&self,ide:&String)->bool{
+        if self.symbols.contains_key(ide){
+            let symbol=self.symbols.get(ide).unwrap();
+            return matches!(*symbol, symbols::Symbols::Function { .. });
+        }
+        false
+    }
+    //Get a function
+    pub fn get_function(&self,ide:&String)->Option<symbols::Symbols>{
+        if !self.is_function(ide){
+            return None;
+        }
+        let function=self.symbols.get(ide).unwrap();
+        return Some(function.clone());
+    }
+
     
 }
