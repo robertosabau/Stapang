@@ -18,5 +18,6 @@ pub enum ErrorType{
     ArrayNotInicializated{name:String,position:usize},
     SymbolRedefined{name:String},
     AritmeticOverflow{operator:String,num1:String,num2:String},
-    MemoryAllocationFailed{byte:usize}
+    MemoryAllocationFailed{byte:usize},
+    SymbolNotDefined{name:String},
 }

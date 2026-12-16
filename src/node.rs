@@ -25,6 +25,8 @@ pub enum NodeType{
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
     FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType},
+    ReturnNode{value:value::ReturnValue}, //Node for return instruction
+    DoNode{name: String,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction
@@ -38,5 +40,4 @@ pub enum NodeType{
     NotNode, //Node for not instruction
     AndNode, //Node for and instruction
     OrNode, //Node for or instruction
-    ReturnNode{value:value::ReturnValue},
 }

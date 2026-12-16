@@ -205,7 +205,11 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
             eprintln!("Runtime Error: Arithmetic overflow in line {} while evaluating {} {} {}",error.line,num1,operator,num2)
         }
         evaluator_error::ErrorType::MemoryAllocationFailed { byte } =>{
-            eprintln!("Runtime Error: Failed to allocate {} bytes in line {}",byte,error.line)}
+            eprintln!("Runtime Error: Failed to allocate {} bytes in line {}",byte,error.line)
+        }
+        evaluator_error::ErrorType::SymbolNotDefined{name } => {
+            eprintln!("Runtime Error: {} not defined in line {}",name,error.line)
+        }
     }
     eprint!("\x1b[0m");
 }

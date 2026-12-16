@@ -213,6 +213,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
                     },
                 }
             },
+            node::NodeType::DoNode { name, arguments } => todo!(),
         }
     }
     Ok(value::Value::set_as_null())
@@ -750,6 +751,14 @@ fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::Valu
         }
         //Continue in case there is only a variable, checking if the variable is defined
 }
+
+fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>)->Result<bool,evaluator_error::EvaluatorError>{
+    //Checking if the identifier exists
+    if !symbols.cointais_identifier(name){
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name }})
+    }
+}
+
 
 //Struct for symbol table
 struct SymbolTable{

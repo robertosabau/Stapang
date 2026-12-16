@@ -518,3 +518,16 @@ function addition ( num2:int, var num1:int) { # This triggers the error.
     print;
 }
 ```
+
+## 0x0024 — Symbol not defined
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when a symbol is used but no defined.
+Example:
+
+```stapang
+do addition(); # This triggers the error.
+```

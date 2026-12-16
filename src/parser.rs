@@ -128,6 +128,17 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                     }
                 }
             }
+            tokens::TokenType::Do=>{
+                match is_do(token, tokens, index){
+                    Ok(node)=>{
+                        *index+=1;
+                        return Ok(node);
+                    },
+                    Err(error)=>{
+                        return Err(error);
+                    }
+                }
+            }
             _=>{
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::KeyWorldExpected,
@@ -190,38 +201,9 @@ fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usiz
         return Err(error);
     }
     //Match to know which value we have
-    match token.kind{
-        tokens::TokenType::True =>{
-            node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_true())}
-        }
-        tokens::TokenType::False =>{
-            node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_false())}
-        },
-        tokens::TokenType::Num{ref num_kind}=>{
-            match num_kind{
-                tokens::NumberType::Uint => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))},
-                tokens::NumberType::Int => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))},
-                tokens::NumberType::Float => node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))},
-            }
-        }
-        tokens::TokenType::Str=>{
-            node=node::NodeType::Pushnode { value: value_source::ValueSource::Literal(value::Value::set_as_text(token.value.clone()))}
-        }
-        tokens::TokenType::Ide=>{
-            *index-=1;
-            //match to get the identifier
-            match get_identifier(token, tokens, index, &mut node_tokens){
-                Ok(ide) => node=node::NodeType::Pushnode { value: value_source::ValueSource::Identifier(ide) },
-                Err(error) => return Err(error),
-            }
-        }
-        _=>{
-            let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::ValueExcepted,
-            line:token.line,
-        };
-            return Err(error);
-        }
+    match get_value_source(token, tokens, index, &mut node_tokens){
+        Ok(source) =>node=node::NodeType::Pushnode { value: source },
+        Err(err) => return Err(err),
     }
     //Checking if the sentence is closed with a semicolon, the end of the sentence
     if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
@@ -890,4 +872,123 @@ fn is_return(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut u
         return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,});
     }
     Ok(node)
+}
+//Function to detect do instruction
+fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+    let mut node_tokens: Vec<tokens::Token> = Vec::new();
+    let node: node::Node;
+    let mut parameters:Vec<value_source::ValueSource>=Vec::new();
+    //Checking if there is an identifier
+    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::IdentifierExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    };
+    let name=token.value.clone();
+    //Checking if there is a open parenthesis
+    if !check_if_is_token(tokens::TokenType::OPA, token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::OpenParenthesisExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseParenthesisExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    while token.kind!=tokens::TokenType::CPA{
+        match get_value_source(token,tokens,index,&mut node_tokens){
+          Ok(parameter)=>parameters.push(parameter),
+          Err(err) =>return Err(err),
+        }
+        //Checking if there is a token
+        if !there_is_a_token(token, tokens, index, &mut node_tokens){
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::CloseParenthesisExpected,
+                line: token.line,
+            };
+            return Err(error);
+        }
+        match token.kind{
+            tokens::TokenType::COM=>{
+                //Checking if there is another token
+                if !there_is_a_token(token, tokens, index, &mut node_tokens){
+                let error=parser_error::ParserError{
+                    kind: parser_error::ErrorType::CloseParenthesisExpected,
+                    line: token.line,
+                };
+                return Err(error);
+                }
+            }
+            tokens::TokenType::CPA=>continue,
+            _=>{
+                let error=parser_error::ParserError{
+                    kind: parser_error::ErrorType::CommaExpected,
+                    line: token.line,
+                };
+                return Err(error);
+            },
+        }
+    }
+    //Checking if there is a open parenthesis
+    if token.kind!=tokens::TokenType::CPA{
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseParenthesisExpected ,
+            line: token.line
+        };
+        return Err(error);
+    }
+    //Checking if the sentence is closed with a semicolon, the end of the sentence
+    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+         let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::SemiColonExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    node=node::Node{kind: node::NodeType::DoNode { name, arguments: parameters },tokens:node_tokens};
+    Ok(node)
+}
+//Function to get the value source
+fn get_value_source(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<value_source::ValueSource,parser_error::ParserError>{
+    //Match to know which value we have
+    match token.kind{
+        tokens::TokenType::True =>{
+            return Ok(value_source::ValueSource::Literal(value::Value::set_as_true()));
+        }
+        tokens::TokenType::False =>{
+            return Ok(value_source::ValueSource::Literal(value::Value::set_as_false()));
+        },
+        tokens::TokenType::Num{ref num_kind}=>{
+            match num_kind{
+                tokens::NumberType::Uint => return Ok(value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))),
+                tokens::NumberType::Int => return Ok(value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))),
+                tokens::NumberType::Float => return Ok(value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))),
+            }
+        }
+        tokens::TokenType::Str=>{
+            return Ok(value_source::ValueSource::Literal(value::Value::set_as_text(token.value.clone())))
+        }
+        tokens::TokenType::Ide=>{
+            *index-=1;
+            //match to get the identifier
+            match get_identifier(token, tokens, index, &mut node_tokens){
+                Ok(ide) => return Ok(value_source::ValueSource::Identifier(ide)),
+                Err(error) => return Err(error),
+            }
+        }
+        _=>{
+            let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::ValueExcepted,
+            line:token.line,
+        };
+            return Err(error);
+        }
+    }
 }
