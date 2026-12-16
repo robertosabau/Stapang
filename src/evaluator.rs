@@ -1,5 +1,5 @@
 use crate::{array, calculator, evaluator_error, node, parameter, symbols, value::{self}, value_source::{self, ValueSource}, variable};
-use std::{collections::HashMap, range};
+use std::{collections::HashMap};
 use std::io;
 
 //Function to start the evaluation
@@ -213,7 +213,12 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
                     },
                 }
             },
-            node::NodeType::DoNode { name, arguments } => todo!(),
+            node::NodeType::DoNode { name, arguments } =>{
+                match do_traitment(symbols, &name, arguments,node.tokens[0].line){
+                    Ok(_) => {},
+                    Err(err) => return Err(err),
+                }
+            },
         }
     }
     Ok(value::Value::set_as_null())
@@ -764,32 +769,78 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
     //Case is a function
     match symbols.get_function(name){
         Some(function) =>{
-            if let symbols::Symbols::Function { parameters, actions, return_value }=function{
-                parameters_expected=parameters;
-                actions_to_do=actions;
-                type_return=return_value;
+            match function {
+                symbols::Symbols::Function { parameters, actions, return_value } => {
+                    parameters_expected=parameters;
+                    actions_to_do=actions;
+                    type_return=return_value;
+                }
             }
         },
         None =>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line}),
     }
     //checking if parameters are not okey
-    if !is_correct_parameter(&mut local_symbols, symbols, &arguments, parameters){
-        
+    if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected){
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line});
     }
+    //Execute all the actions of the function
+    let value=match evaluate_nodes(actions_to_do, &mut local_symbols){
+        Ok(val) => val,
+        Err(err) => return Err(err),
+    };
 
-
+    //Checking if the return value is okey
+    match (&value.kind,type_return){
+        (value::ValueType::Text(_), symbols::FunctionReturnType::String)|
+        (value::ValueType::Text(_), symbols::FunctionReturnType::Any) |
+        (value::ValueType::UInt(_), symbols::FunctionReturnType::Uint) |
+        (value::ValueType::UInt(_), symbols::FunctionReturnType::Any) |
+        (value::ValueType::Int(_), symbols::FunctionReturnType::Int)|
+        (value::ValueType::Int(_), symbols::FunctionReturnType::Any)|
+        (value::ValueType::Float(_), symbols::FunctionReturnType::Float)|
+        (value::ValueType::Float(_), symbols::FunctionReturnType::Any)|
+        (value::ValueType::Boolean(_), symbols::FunctionReturnType::Bool)|
+        (value::ValueType::Boolean(_), symbols::FunctionReturnType::Any) => symbols.push_stack(value),
+        (value::ValueType::Null, symbols::FunctionReturnType::None) => {},
+        _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidReturnValue,line}),
+    }
+    Ok(true)
 }
-
 
 //Function to check if all the parameters are okey, and if they are okay are saved in symbols
 fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,arguments:&Vec<value_source::ValueSource>,parameters:&Vec<parameter::Parameter>)->bool{
+    //Checking if len of arguments given and expected are not the same
+    if !arguments.len()==parameters.len(){
+        return false;
+    } 
+    //For to check every case
     for index in 0..arguments.len(){
-        if !index<parameters.len(){
-            return false;
-        }
         match (arguments[index].clone(),parameters[index].style.clone()){
             //Literal as given argument and variable as expected argument
-            (ValueSource::Literal(value), parameter::ParameterType::Variable) => todo!(),
+            (ValueSource::Literal(value), parameter::ParameterType::Variable) =>{
+                match (&value.kind,parameters[index].kind.clone()){
+                    (value::ValueType::Text(_), variable::VariableType::Text)|
+                    (value::ValueType::Text(_), variable::VariableType::Any)|
+                    (value::ValueType::UInt(_), variable::VariableType::UInt)|
+                    (value::ValueType::UInt(_), variable::VariableType::Any)|
+                    (value::ValueType::Int(_), variable::VariableType::Int)|
+                    (value::ValueType::Int(_), variable::VariableType::Any)|
+                    (value::ValueType::Float(_), variable::VariableType::Float)|
+                    (value::ValueType::Float(_), variable::VariableType::Any)|
+                    (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
+                    (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
+                        match symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone()){
+                            Ok(_)=>{},
+                            Err(_)=>return false,
+                        }
+                        match symbols.set_variable_value(&parameters[index].name, value){
+                            Ok(_) => {},
+                            Err(_) => return false,
+                        }
+                    },
+                    _=>return false,
+                }
+            },
             //Literal as given argument and array as expected argument
             (ValueSource::Literal(_), parameter::ParameterType::Array) => return false,
             //Identifier as given argument and variable as expected argument
@@ -800,7 +851,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                         match symbols.get_variable(&name){
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
-                                    local_symbols.add_existent_variable(parameters[index].name.clone(), var);
+                                    let _ =local_symbols.add_existent_variable(parameters[index].name.clone(), var);
                                     return true;
                                 }
                             },
@@ -819,7 +870,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                         match symbols.get_array(&name){
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
-                                    local_symbols.add_existent_array(parameters[index].name.clone(), var);
+                                    let _ =local_symbols.add_existent_array(parameters[index].name.clone(), var);
                                     return true;
                                 }
                             },
@@ -872,10 +923,6 @@ impl SymbolTable{
     //Checks if the identifier is used for arrays or variable
     pub fn cointais_identifier(&self,ide:&String)->bool{
         return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.symbols.contains_key(ide);
-    }
-    //Checks if is an variable
-    pub fn is_variable(&self,ide:&String)->bool{
-        self.variables.contains_key(ide)
     }
     //Added variable in symbol table
     pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{

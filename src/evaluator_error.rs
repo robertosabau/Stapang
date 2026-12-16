@@ -21,4 +21,5 @@ pub enum ErrorType{
     MemoryAllocationFailed{byte:usize},
     SymbolNotDefined{name:String},
     InvalidArgument,
+    InvalidReturnValue,
 }

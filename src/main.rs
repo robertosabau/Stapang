@@ -211,7 +211,10 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
             eprintln!("Runtime Error: {} not defined in line {}",name,error.line)
         }
         evaluator_error::ErrorType::InvalidArgument => {
-            eprintln!("Runtime Error: Invalid Argument in line {}",name,error.line)
+            eprintln!("Runtime Error: Invalid Argument in line {}",error.line)
+        }
+        evaluator_error::ErrorType::InvalidReturnValue => {
+            eprintln!("Runtime Error: Invalid return value in line {}",error.line)
         }
     }
     eprint!("\x1b[0m");

@@ -552,3 +552,24 @@ arr z[3]:int;
 
 do addition(z); # This triggers the error.
 ```
+## 0x0025 — Invalid Return Value
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when a the programmer calls a function and returns an invalid value.
+Example:
+
+```stapang
+
+function addition(var x:int){
+    push "Hello";
+    print;
+    return 3; # This triggers the error.
+}
+
+arr x:int; push 3; pop x;
+
+do addition(z); 
+```
