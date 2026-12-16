@@ -19,8 +19,8 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
         }
     }
     match evaluate_nodes(nodes,&mut symbols){
-        Ok(boolean)=>{
-            return Ok(boolean);
+        Ok(_)=>{
+            return Ok(true);
         }
         Err(error)=>{
             return Err(error);
@@ -28,7 +28,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     }
 }
 //Function to send the node where it has to go
-fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<bool, evaluator_error::EvaluatorError>{
+fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<value::Value, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
         match node.kind{
@@ -55,7 +55,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<bo
                 }
             }
             node::NodeType::VoidNode=>{
-                return Ok(false);
+                return Ok(value::Value::set_as_true());
             }
             node::NodeType::Popnode { ide } =>{
                 match pop_traitment(symbols,ide){
@@ -202,9 +202,20 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<bo
                 }
             }
             node::NodeType::FunctionNode { .. } => continue,
+            node::NodeType::ReturnNode {value  } => {
+                match value{
+                    value::ReturnValue::None => return Ok(value::Value::set_as_null()),
+                    value::ReturnValue::Value { value } =>{
+                        match get_value_from_value_source(symbols, value){
+                            Ok(value) => return Ok(value),
+                            Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line}),
+                        }
+                    },
+                }
+            },
         }
     }
-    Ok(true)
+    Ok(value::Value::set_as_null())
 }
 //Function to make the traitment of the print instruction
 fn print_traitment(symbols:&mut SymbolTable,jump:&bool,nl:&bool)->Result<bool,evaluator_error::ErrorType>{
@@ -265,53 +276,13 @@ fn copy_traitment(ide:value_source::Identifier,symbols:&mut SymbolTable)->Result
 fn push_traitment(node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     //Checking if we have entered with the correct node to get the atributes
     if let node::NodeType::Pushnode {value} = node {
-        //Checking if a literal value
-        if let value_source::ValueSource::Literal(value_to_push)=value{
-            //Push the value directly
-            symbols.push_stack(value_to_push.clone());
-            //Code for ok status
-            return Ok(true);
+        match get_value_from_value_source(symbols, value.clone()){
+            Ok(value) =>{ 
+                symbols.push_stack(value);    
+                return Ok(true)
+            },
+            Err(err) => return Err(err),
         }
-        //Checking if is an identifier to get the identifier
-        if let value_source::ValueSource::Identifier(ide)=value{
-            match ide{
-                //Case is a variable
-                value_source::Identifier::Variable(name) =>{
-                    match symbols.get_variable_value(name){
-                        Ok(value) =>{
-                            if value.is_a_null(){
-                                    return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
-                                }
-                            symbols.push_stack(value);
-                            }
-                        Err(error) => return Err(error),
-                    }
-                    //Code for ok status
-                    return Ok(true);
-                }
-                //Case is a array
-                value_source::Identifier::Array { name, position } =>{
-                    let index:usize=match get_position_array(symbols, &position){
-                        Ok(num) => num,
-                        Err(error) => return Err(error),
-                    };
-                    match symbols.get_array_position_value(name, index){
-                        Ok(val) =>{
-                            if val.is_a_null(){
-                                return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
-                            }
-                            symbols.push_stack(val);
-                            return Ok(true);
-                        }
-                        Err(error) => return Err(error),
-                    }
-                }
-            }
-        }
-        else{
-            Err(evaluator_error::ErrorType::InternarError)
-        }
-        //Continue in case there is only a variable, checking if the variable is defined
     }
     //return error (It's not supossed to happend, but just in case)
     else{
@@ -732,6 +703,52 @@ fn parse_traitment(symbols:&mut SymbolTable,format:&variable::VariableType)->Res
     };
     symbols.push_stack(val);
     Ok(true)
+}
+
+//Function to get the objective value
+fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::ValueSource)->Result<value::Value,evaluator_error::ErrorType>{
+    //Checking if a literal value
+        if let value_source::ValueSource::Literal(value_to_use)=value{
+            //Code for ok status
+            return Ok(value_to_use);
+        }
+        //Checking if is an identifier to get the identifier
+        if let value_source::ValueSource::Identifier(ide)=value{
+            match ide{
+                //Case is a variable
+                value_source::Identifier::Variable(name) =>{
+                    match symbols.get_variable_value(&name){
+                        Ok(value) =>{
+                            if value.is_a_null(){
+                                    return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
+                                }
+                            return Ok(value);
+                            }
+                        Err(error) => return Err(error),
+                    }
+                }
+                //Case is a array
+                value_source::Identifier::Array { name, position } =>{
+                    let index:usize=match get_position_array(symbols, &position){
+                        Ok(num) => num,
+                        Err(error) => return Err(error),
+                    };
+                    match symbols.get_array_position_value(&name, index){
+                        Ok(val) =>{
+                            if val.is_a_null(){
+                                return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
+                            }
+                            return Ok(val);
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
+            }
+        }
+        else{
+            Err(evaluator_error::ErrorType::InternarError)
+        }
+        //Continue in case there is only a variable, checking if the variable is defined
 }
 
 //Struct for symbol table

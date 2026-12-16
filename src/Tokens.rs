@@ -20,6 +20,7 @@ pub enum TokenType{
     Read, //Read keyworld
     Parse, //Parse value in stack
     Function, //Instruction to declare functions
+    Return, //Instruction to return
     //Keyworld no instructions
     True, //Boolean true
     False, //Boolean false

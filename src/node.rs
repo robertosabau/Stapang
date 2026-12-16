@@ -1,4 +1,5 @@
 use crate::tokens;
+use crate::value;
 use crate::value_source;
 use crate::variable;
 use crate::parameter;
@@ -37,4 +38,5 @@ pub enum NodeType{
     NotNode, //Node for not instruction
     AndNode, //Node for and instruction
     OrNode, //Node for or instruction
+    ReturnNode{value:value::ReturnValue},
 }

@@ -1,3 +1,5 @@
+use crate::value_source;
+
 #[derive(Clone,PartialEq,Debug)]
 pub struct Value{
     pub kind: ValueType,
@@ -11,6 +13,12 @@ pub enum ValueType{
     Boolean(bool),
     Null,
 }
+#[derive(PartialEq,Clone,Debug)]
+pub enum ReturnValue{
+    None,
+    Value{value:value_source::ValueSource}
+}
+
 impl Value{
     //Create a true value
     pub fn set_as_true()->Self{

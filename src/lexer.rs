@@ -192,6 +192,7 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
         "parse"=>token_kind=tokens::TokenType::Parse,
         "copy"=>token_kind=tokens::TokenType::Copy,
         "function"=>token_kind=tokens::TokenType::Function,
+        "return"=>token_kind=tokens::TokenType::Return,
         _=> return false,
     }
     let token=tokens::Token{

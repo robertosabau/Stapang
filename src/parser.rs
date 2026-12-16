@@ -117,6 +117,17 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                     }
                 }
             }
+            tokens::TokenType::Return=>{
+                match is_return(token, tokens, index){
+                    Ok(node)=>{
+                        *index+=1;
+                        return Ok(node);
+                    },
+                    Err(error)=>{
+                        return Err(error);
+                    }
+                }
+            }
             _=>{
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::KeyWorldExpected,
@@ -231,12 +242,7 @@ push number;
 push String;
 */
 //Function for all the instruction without parameters
-fn generic_comprobation(
-    kind: &tokens::TokenType,
-    token: &mut tokens::Token,
-    tokens: &Vec<tokens::Token>,
-    index: &mut usize
-) -> Result<node::Node, parser_error::ParserError> {
+fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize) -> Result<node::Node, parser_error::ParserError> {
     let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     let node_kind;
@@ -678,7 +684,7 @@ fn get_parameter(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
         _=> return Err(parser_error::ErrorType::StructureExpected),
     };
     //Checking if their is an identifier
-    if token.kind!=tokens::TokenType::Ide{
+    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
         return Err(parser_error::ErrorType::IdentifierExpected);
     }
     name=token.value.clone();
@@ -828,5 +834,60 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
             return Err(error);
         }
     };
+    Ok(node)
+}
+fn is_return(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+    let mut node_tokens: Vec<tokens::Token> = Vec::new();
+    let node: node::Node;
+    //Checking if there is not a token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::CloseBrakectExpected,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    match token.kind{
+        tokens::TokenType::EOL=>{
+            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::None },tokens:node_tokens};
+            return Ok(node);
+        }
+        tokens::TokenType::True =>{
+            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value { value: value_source::ValueSource::Literal(value::Value::set_as_true()) } },tokens:node_tokens.clone()}
+        }
+        tokens::TokenType::False =>{
+            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value { value: value_source::ValueSource::Literal(value::Value::set_as_false()) } },tokens:node_tokens.clone()}
+        },
+        tokens::TokenType::Num{ref num_kind}=>{
+            match num_kind{
+                tokens::NumberType::Uint =>{ 
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))}},tokens:node_tokens.clone()}
+                }
+                tokens::NumberType::Int =>{
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))}},tokens:node_tokens.clone()}
+                }
+                tokens::NumberType::Float =>{
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))}},tokens:node_tokens.clone()}
+                }
+            }
+        }
+        tokens::TokenType::Str=>{
+            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_text(token.value.clone()))}},tokens:node_tokens.clone()}
+        }
+        tokens::TokenType::Ide=>{
+            *index-=1;
+            //match to get the identifier
+            match get_identifier(token, tokens, index, &mut node_tokens){
+                Ok(ide) =>node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Identifier(ide)}},tokens:node_tokens.clone()},
+
+                Err(error) => return Err(error),
+            }
+        }
+        _=> return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,}),
+    }
+    //Checking if there is the end of line
+    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+        return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,});
+    }
     Ok(node)
 }
