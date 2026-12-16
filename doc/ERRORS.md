@@ -552,7 +552,7 @@ arr z[3]:int;
 
 do addition(z); # This triggers the error.
 ```
-## 0x0025 — Invalid Return Value
+## 0x0026 — Invalid Return Value
 
 **Type:** Runtime Error
 
