@@ -783,6 +783,7 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
     if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected){
         return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line});
     }
+    local_symbols.set_symbols(symbols.get_symbols());
     //Execute all the actions of the function
     let value=match evaluate_nodes(actions_to_do, &mut local_symbols){
         Ok(val) => val,
@@ -900,6 +901,17 @@ impl SymbolTable{
             stack: Vec::new(),
             }
     }
+
+    //Function to set symbols
+    pub fn set_symbols(&mut self, symbols:HashMap<String,symbols::Symbols>){
+        self.symbols=symbols;
+    }
+
+    //Function to return the symbols
+    pub fn get_symbols(&self,)->HashMap<String,symbols::Symbols>{
+        self.symbols.clone()
+    }
+
     //Function to pop a value from the stack
     pub fn pop_stack(&mut self)->Result<value::Value,bool>{
         match self.stack.pop(){
