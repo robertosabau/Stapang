@@ -757,7 +757,6 @@ fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::Valu
         else{
             Err(evaluator_error::ErrorType::InternarError)
         }
-        //Continue in case there is only a variable, checking if the variable is defined
 }
 
 fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize)->Result<bool,evaluator_error::EvaluatorError>{

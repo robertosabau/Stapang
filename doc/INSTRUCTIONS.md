@@ -105,6 +105,19 @@ Use the `arr` keyword with the following syntax:
 
 - `arr name_of_array[number_of_positions] : data_type;`
 
+### Function
+
+This instruction declares a function with the specified identifier, parameters, instructions and optional return type.
+
+If no return type is specified, the function does not return a value.
+
+Use the `function` keyword with the following syntax:
+
+```stapang
+function function_name(list_of_parameters) [: data_type] {
+    instructions
+}
+```
 ## Arithmetic Operations
 
 These instructions allow the programmer to perform arithmetic operations following the natural operand order:
@@ -316,3 +329,24 @@ while {
     instructions
 }
 ```
+
+### Do
+
+This instruction allows the programmer to call a function.
+
+Use the `do` keyword followed by the name of the function to be called and its arguments:
+
+- `do function_name(list_of_arguments);`
+
+### Return
+
+This instruction terminates the execution of the current function and optionally specifies the value to be returned.
+
+If a value is provided, the function returns that value. Otherwise, it does not return a value.
+
+Use the `return` keyword with one of the following syntaxes:
+
+- `return;`
+- `return value;`
+- `return name_of_variable;`
+- `return name_of_array[position_of_the_array];`
