@@ -28,7 +28,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     }
 }
 //Function to send the node where it has to go
-fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<value::Value, evaluator_error::EvaluatorError>{
+fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Option<value::Value>, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
         match node.kind{
@@ -55,7 +55,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
                 }
             }
             node::NodeType::VoidNode=>{
-                return Ok(value::Value::set_as_true());
+                return Ok(None);
             }
             node::NodeType::Popnode { ide } =>{
                 match pop_traitment(symbols,ide){
@@ -108,14 +108,16 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
                 //Executing instruction in case of true
                 if value.is_a_true(){
                     match evaluate_nodes(instructions, symbols){
-                        Ok(_) => continue,
+                        Ok(Some(value)) => return Ok(Some(value)),
+                        Ok(None) => continue,
                         Err(error) => return Err(error),
                     }
                 }
                 //Executing instruction in case of false
                 else{
                     match evaluate_nodes(else_instructions, symbols){
-                        Ok(_) => continue,
+                        Ok(Some(value)) => return Ok(Some(value)),
+                        Ok(None) => continue,
                         Err(error) => return Err(error),
                     }
                 }
@@ -142,7 +144,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
                 //Entering a while if the value was a boolean true
                 while value.is_a_true(){
                     match evaluate_nodes(instructions.clone(), symbols){
-                        Ok(_) =>{}
+                        Ok(Some(value)) => return Ok(Some(value)),
+                        Ok(None) =>{},
                         Err(error) => return Err(error),
                     }
                     //Getting the value in the stack
@@ -204,10 +207,10 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
             node::NodeType::FunctionNode { .. } => continue,
             node::NodeType::ReturnNode {value  } => {
                 match value{
-                    value::ReturnValue::None => return Ok(value::Value::set_as_null()),
+                    value::ReturnValue::None => return Ok(Some(value::Value::set_as_null())),
                     value::ReturnValue::Value { value } =>{
                         match get_value_from_value_source(symbols, value){
-                            Ok(value) => return Ok(value),
+                            Ok(value) => return Ok(Some(value)),
                             Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line}),
                         }
                     },
@@ -221,7 +224,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<va
             },
         }
     }
-    Ok(value::Value::set_as_null())
+    Ok(None)
 }
 //Function to make the traitment of the print instruction
 fn print_traitment(symbols:&mut SymbolTable,jump:&bool,nl:&bool)->Result<bool,evaluator_error::ErrorType>{
@@ -786,7 +789,8 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
     local_symbols.set_symbols(symbols.get_symbols());
     //Execute all the actions of the function
     let value=match evaluate_nodes(actions_to_do, &mut local_symbols){
-        Ok(val) => val,
+        Ok(Some(val)) => val,
+        Ok(None)=>value::Value::set_as_null(),
         Err(err) => return Err(err),
     };
 

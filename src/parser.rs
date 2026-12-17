@@ -287,48 +287,20 @@ keywold;
 fn is_while(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
-    let mut nodes:Vec<node::Node>=Vec::new();
-    //Checking if their is an open curvy bracked to start the secuence of sentences of the while
-    if !check_if_is_token(tokens::TokenType::OCB,token, tokens, index, &mut node_tokens){
-        let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
-            line: token.line,
-        };
-        return Err(error);
-    }
+    let nodes:Vec<node::Node>;
     //Checking if there is an token
     if !there_is_a_token(token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-                kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
+                kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
                 line: token.line,
             };
             return Err(error);
     }
-    while *index<tokens.len()&&token.kind!=tokens::TokenType::CCB{
-        match generate_node(token, tokens, index){
-            Ok(list)=>{
-                nodes.push(list);
-            }
-            Err(error)=>{
-                return Err(error);
-            }
-        }
-        *index-=1;
-        if !there_is_a_token(token, tokens, index, &mut node_tokens){
-            let error=parser_error::ParserError{
-                kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
-                line: token.line,
-            };
-            return Err(error);
-        }
-    }
-    if token.kind!=tokens::TokenType::CCB{
-        let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
-            line: token.line,
-        };
-        return Err(error);
-    }
+    nodes=match get_block_code(token, tokens, index, &mut node_tokens){
+        Ok(list) => list,
+        Err(err) => return Err(err),
+    };
+    node_tokens.push(tokens[*index].clone());
     node_tokens.push(tokens[*index].clone());
     node=node::Node {
         kind: node::NodeType::WhileNode { instructions: nodes }, 
@@ -345,6 +317,14 @@ fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)-
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
+    //Checking if there is an token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
+                line: token.line,
+            };
+            return Err(error);
+    }
     nodes=match get_block_code(token, tokens, index, &mut node_tokens){
         Ok(list) => list,
         Err(err) => return Err(err),
