@@ -810,7 +810,7 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
 //Function to check if all the parameters are okey, and if they are okay are saved in symbols
 fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,arguments:&Vec<value_source::ValueSource>,parameters:&Vec<parameter::Parameter>)->bool{
     //Checking if len of arguments given and expected are not the same
-    if !arguments.len()==parameters.len(){
+    if arguments.len()!=parameters.len(){
         return false;
     } 
     //For to check every case
@@ -829,11 +829,11 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                     (value::ValueType::Float(_), variable::VariableType::Any)|
                     (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
                     (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
-                        match symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone()){
+                        match local_symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone()){
                             Ok(_)=>{},
                             Err(_)=>return false,
                         }
-                        match symbols.set_variable_value(&parameters[index].name, value){
+                        match local_symbols.set_variable_value(&parameters[index].name, value){
                             Ok(_) => {},
                             Err(_) => return false,
                         }
@@ -852,7 +852,6 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
                                     let _ =local_symbols.add_existent_variable(parameters[index].name.clone(), var);
-                                    return true;
                                 }
                             },
                             Err(_) => return false,
@@ -871,7 +870,6 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
                                     let _ =local_symbols.add_existent_array(parameters[index].name.clone(), var);
-                                    return true;
                                 }
                             },
                             Err(_) => return false,
