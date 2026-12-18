@@ -3,7 +3,6 @@ use crate::symbols;
 use crate::tokens;
 use crate::node;
 use crate::parser_error;
-use crate::tokens::TokenType;
 use crate::value;
 use crate::value_source;
 use crate::variable;
@@ -28,7 +27,7 @@ pub fn parsing(tokens: Vec<tokens::Token>)->Result<Vec<node::Node>, parser_error
 //Function to generate a node for instructions
 fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut index: &mut usize)->Result<node::Node, parser_error::ParserError>{
     match token.kind{
-            tokens::TokenType::Pop|TokenType::Copy=>{
+            tokens::TokenType::Pop|tokens::TokenType::Copy=>{
                 match is_pop_or_copy(&mut token,&tokens,&mut index){
                     Ok(node)=>{
                         *index+=1;
@@ -391,12 +390,12 @@ fn there_is_a_type(kind:&mut variable::VariableType,token:&mut tokens::Token,tok
     }
     //Checking if the tokens is a type of data
     match token.kind{
-        TokenType::FloatType=>*kind=variable::VariableType::Float,
-        TokenType::StrType=>*kind=variable::VariableType::Text,
-        TokenType::BoolType=>*kind=variable::VariableType::Boolean,
-        TokenType::AnyType=>*kind=variable::VariableType::Any,
-        TokenType::IntType=>*kind=variable::VariableType::Int,
-        TokenType::UIntType=>*kind=variable::VariableType::UInt,
+        tokens::TokenType::FloatType=>*kind=variable::VariableType::Float,
+        tokens::TokenType::StrType=>*kind=variable::VariableType::Text,
+        tokens::TokenType::BoolType=>*kind=variable::VariableType::Boolean,
+        tokens::TokenType::AnyType=>*kind=variable::VariableType::Any,
+        tokens::TokenType::IntType=>*kind=variable::VariableType::Int,
+        tokens::TokenType::UIntType=>*kind=variable::VariableType::UInt,
         _=>{
             return false;
         }
@@ -410,7 +409,7 @@ fn there_is_a_value(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
     }
     //Checking if the tokens is a value can you get
     match token.kind{
-        TokenType::Num{..}|TokenType::Ide|TokenType::True|TokenType::False|TokenType::Str=>return true,
+        tokens::TokenType::Num{..}|tokens::TokenType::Ide|tokens::TokenType::True|tokens::TokenType::False|tokens::TokenType::Str=>return true,
         _=>return false,
     }
 }
@@ -1038,7 +1037,7 @@ fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut 
     let node: node::Node;
     let file;
     //Checking if the next is not a str
-    if !check_if_is_token(TokenType::Str, token, tokens, index, &mut node_tokens){
+    if !check_if_is_token(tokens::TokenType::Str, token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::StringExpected ,
             line: token.line,
@@ -1046,5 +1045,14 @@ fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut 
         return Err(error);
     }
     file=token.value.clone();
-    //Checking if the next file is 
+    //Checking if the next token is a semicolon
+    if !check_if_is_token(tokens::TokenType::EOL, token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::SemiColonExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    node=node::Node{kind:node::NodeType::IncludeNode { file },tokens:node_tokens};
+    Ok(node)
 }

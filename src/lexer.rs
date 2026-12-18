@@ -1,7 +1,7 @@
 use crate::tokens;
 use crate::lexer_error;
 
-pub fn tokenize(code: String) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {
+pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {
     let mut token_list = Vec::new();
     let chars: Vec<char> = code.chars().collect();
     let mut index = 0;

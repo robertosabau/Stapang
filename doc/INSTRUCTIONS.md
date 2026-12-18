@@ -118,6 +118,8 @@ function function_name(list_of_parameters) [: data_type] {
     instructions
 }
 ```
+
+Note: This instruction is evaluated before the first instruction is evaluated.
 ## Arithmetic Operations
 
 These instructions allow the programmer to perform arithmetic operations following the natural operand order:

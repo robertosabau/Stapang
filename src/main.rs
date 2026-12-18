@@ -49,12 +49,11 @@ fn main() {
 
     match fs::read_to_string(file_route) {
         Ok(code) => {
-            let _tokens: Vec<tokens::Token>;
-            match lexer::tokenize(code){
+            match lexer::tokenize(code,file_route.clone()){
             Ok(tokens)=>{
                 match parser::parsing(tokens){
-                    Ok(_nodes)=>{
-                        match evaluator::evaluation(_nodes){
+                    Ok(nodes)=>{
+                        match evaluator::evaluation(nodes){
                             Ok(_) =>{}
                             Err(problem) =>{ 
                                 show_evaluator_error(problem);

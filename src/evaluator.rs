@@ -233,6 +233,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     },
                 }
             }
+            node::NodeType::IncludeNode { .. } => continue,
         }
     }
     Ok(None)
