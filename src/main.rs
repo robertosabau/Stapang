@@ -206,7 +206,7 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
             eprintln!("Runtime Error: Tried to redefine symbol {} in line {} in file {}",name,error.line,error.file)
         }
         evaluator_error::ErrorType::AritmeticOverflow { operator, num1, num2 } => {
-            eprintln!("Runtime Error: Arithmetic overflow in line {} while evaluating {} {} {} in file {}",error.line,num1,operator,num2,error.file)
+            eprintln!("Runtime Error: Arithmetic overflow while evaluating {} {} {} in line {} in file {}",num1,operator,num2,error.line,error.file)
         }
         evaluator_error::ErrorType::MemoryAllocationFailed { byte } =>{
             eprintln!("Runtime Error: Failed to allocate {} bytes in line {} in file {}",byte,error.line,error.file)
