@@ -19,6 +19,7 @@ mod calculator;
 mod value_source;
 mod symbols;
 mod parameter;
+mod symbol_table;
 fn main() {
     //Obtaining args
     let args: Vec<String> = env::args().collect();
