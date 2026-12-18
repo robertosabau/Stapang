@@ -188,6 +188,30 @@ Use the `mod` keyword without parameters:
 
 - `mod;`
 
+### Increment
+
+This instruction takes the specified value or the top value of the stack and increments it by one.
+
+The result replaces the original value in its respective location.
+
+Use the `increment` keyword with one of the following syntaxes:
+
+- `increment;`
+- `increment name_of_variable;`
+- `increment name_of_array[position_of_the_array];`
+
+### Decrement
+
+This instruction takes the specified value or the top value of the stack and decrements it by one.
+
+The result replaces the original value in its respective location.
+
+Use the `decrement` keyword with one of the following syntaxes:
+
+- `decrement;`
+- `decrement name_of_variable;`
+- `decrement name_of_array[position_of_the_array];`
+
 ## Comparison Operations
 
 These instructions allow the programmer to compare two values following the natural operand order:
