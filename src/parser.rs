@@ -1032,3 +1032,19 @@ fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Toke
     }
 
 }
+
+fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+    let node: node::Node;
+    let file;
+    //Checking if the next is not a str
+    if !check_if_is_token(TokenType::Str, token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::StringExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    file=token.value.clone();
+    //Checking if the next file is 
+}

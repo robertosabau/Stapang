@@ -573,3 +573,16 @@ arr x:int; push 3; pop x;
 
 do addition(z); 
 ```
+## 0x0027 — String Expected
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when an instructions expects a string and does not found it.
+Example:
+
+```stapang
+include ; #This triggers the error
+
+```

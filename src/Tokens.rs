@@ -23,7 +23,8 @@ pub enum TokenType{
     Return, //Instruction to return
     Do, //Instruction to do functions
     Increment, //Instruction to up 1 value a numeric value
-    Decrement, //Instructio to down 1 value a numeric value
+    Decrement, //Instruction to down 1 value a numeric value
+    Include, //Instruction to include a file
     //Keyworld no instructions
     True, //Boolean true
     False, //Boolean false

@@ -29,6 +29,7 @@ pub enum NodeType{
     DoNode{name: String,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
     IncrementNode{ide:Option<value_source::Identifier>}, //Node for instruction increment
     DecrementNode{ide:Option<value_source::Identifier>}, //Node for instruction decrement
+    IncludeNode{file:String},
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction
