@@ -119,7 +119,18 @@ function function_name(list_of_parameters) [: data_type] {
 }
 ```
 
-Note: This instruction is evaluated before the first instruction is evaluated.
+Note: This instruction is processed before the execution of the program's instructions.
+
+### Include
+
+This instruction allows the programmer to include code from another file.
+
+Use the `include` keyword with the following syntax:
+
+- `include string_with_the_file_path;`
+
+Note: This instruction is processed before the execution of the program's instructions.
+
 ## Arithmetic Operations
 
 These instructions allow the programmer to perform arithmetic operations following the natural operand order:

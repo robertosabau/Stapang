@@ -1,19 +1,29 @@
-use crate::{calculator, evaluator_error, node, parameter, symbols, value::{self}, value_source::{self, ValueSource}, variable,symbol_table::{SymbolTable}};
+use crate::{calculator, evaluator_error, node, parameter, symbols, value::{self}, value_source::{self, ValueSource}, variable,symbol_table::{SymbolTable},error};
 use std::io;
 
 //Function to start the evaluation
-pub fn evaluation(nodes:Vec<node::Node>,file:String)->Result<bool, evaluator_error::EvaluatorError>{
+pub fn evaluation(nodes:Vec<node::Node>,file:String,given_symbols:Option<&mut SymbolTable>)->Result<bool,error::Error>{
     //Struct for symbols and stack
-    let mut symbols=SymbolTable::new();
+    let mut symbols=match given_symbols
+    {
+        Some(sim)=>sim,
+        None=>&mut SymbolTable::new(),
+    };
     //Loop for get all the symbols declared in the code
     for node in &nodes{
         match node.kind{
             node::NodeType::FunctionNode { ref name, ref parameters, ref return_value,ref actions }=>{
                 match symbols.add_function(name.to_string(), parameters.to_vec(),actions.to_vec(), return_value.clone()){
                     Ok(_) => continue,
-                    Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line,file}),
+                    Err(err) => return Err(error::Error::Evaluator { error:evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line,file}}),
                 }
             }
+            node::NodeType::IncludeNode { ref file }=>{
+                match crate::execute_file(file,Some(symbols)){
+                    Ok(_) =>{},
+                    Err(error) => return Err(error),
+                }
+            },
             _=>continue,
         }
     }
@@ -21,8 +31,8 @@ pub fn evaluation(nodes:Vec<node::Node>,file:String)->Result<bool, evaluator_err
         Ok(_)=>{
             return Ok(true);
         }
-        Err(error)=>{
-            return Err(error);
+        Err(err)=>{
+            return Err(error::Error::Evaluator { error: err });
         }
     }
 }

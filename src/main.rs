@@ -21,6 +21,7 @@ mod value_source;
 mod symbols;
 mod parameter;
 mod symbol_table;
+mod error;
 fn main() {
     //Obtaining args
     let args: Vec<String> = env::args().collect();
@@ -48,33 +49,15 @@ fn main() {
         None
     };
 
-    match fs::read_to_string(file_route) {
-        Ok(code) => {
-            match lexer::tokenize(code,Path::new(file_route).file_name().unwrap().to_string_lossy().to_string()){
-            Ok(tokens)=>{
-                match parser::parsing(tokens,Path::new(file_route).file_name().unwrap().to_string_lossy().to_string()){
-                    Ok(nodes)=>{
-                        match evaluator::evaluation(nodes,Path::new(file_route).file_name().unwrap().to_string_lossy().to_string()){
-                            Ok(_) =>{}
-                            Err(problem) =>{ 
-                                show_evaluator_error(problem);
-                                std::process::exit(1);}
-                            }
-                    },
-                    Err(problem)=>{
-                        show_parser_error(problem);
-                        std::process::exit(1);
-                    }
-                }
-            },
-            Err(problem)=>{
-                show_lexer_error(problem);
-                std::process::exit(1);
-            }
-        };}
-        Err(error) => {
-            eprintln!("\x1b[31m\nError reading file: {}\x1b[0m", error);
-        std::process::exit(1);
+    match execute_file(file_route,None){
+        Ok(_) => {},
+        Err(err) => {
+            match err{
+                error::Error::Lexer { error } => show_lexer_error(error),
+                error::Error::Parser { error } => show_parser_error(error),
+                error::Error::Evaluator { error } => show_evaluator_error(error),
+            } 
+            std::process::exit(1);
         }
     }
     if let Some(start)=start_time{
@@ -241,4 +224,38 @@ fn format_duration(duration:Duration)->String{
             format!("{} min {:.2} s", mins, secs)
         }
     }
+}
+
+//Function to analize and reproduce all the code
+pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolTable>)->Result<bool,error::Error>{
+    //Getting the code 
+    let code=match fs::read_to_string(file){
+        Ok(text)=>text,
+        Err(error) => {
+            eprintln!("\x1b[31m\nError reading file: {}\x1b[0m", error);
+        std::process::exit(1);
+        }
+    };
+    //Turning the code into tokens
+    let tokens=match lexer::tokenize(code,Path::new(file).file_name().unwrap().to_string_lossy().to_string()){
+        Ok(list) => list,
+        Err(err) => return Err(error::Error::Lexer { error: err }),
+    };
+    //Turning tokens into nodes
+    let nodes=match parser::parsing(tokens,Path::new(file).file_name().unwrap().to_string_lossy().to_string()){
+        Ok(list) => list,
+        Err(err) =>return Err(error::Error::Parser { error: err }),
+    };
+    //Executing the nodes
+    match evaluator::evaluation(nodes,Path::new(file).file_name().unwrap().to_string_lossy().to_string(),given_symbol){
+        Ok(_) =>{}
+        Err(problem) =>{
+            match problem{
+                error::Error::Lexer { error } => return Err(error::Error::Lexer { error: error }),
+                error::Error::Parser { error } => return Err(error::Error::Parser { error: error }),
+                error::Error::Evaluator { error } => return Err(error::Error::Evaluator { error: error }),
+            } 
+        }
+    }
+    Ok(true)
 }
