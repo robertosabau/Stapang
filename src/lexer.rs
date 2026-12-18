@@ -13,7 +13,7 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
         if c == ' ' || c == '\r' || c == '\t' { index += 1; continue; }
         if is_invalid_caracter(c) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidCharacter{car:c}, line });
+                kind: lexer_error::ErrorType::InvalidCharacter{car:c}, line ,file});
         }
         if is_special_caracter(c, &mut token_list, line) { index += 1; continue; }
         if is_comentery(c) {
@@ -32,6 +32,7 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
                         return Err(lexer_error::LexerError {
                             kind: lexer_error::ErrorType::UnclosedString,
                             line: start_line,
+                            file,
                         });
                     }
 
@@ -55,7 +56,7 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
             }
             if index >= chars.len() {
                 return Err(lexer_error::LexerError {
-                    kind: lexer_error::ErrorType::UnclosedString, line: start_line });
+                    kind: lexer_error::ErrorType::UnclosedString, line: start_line,file });
             }
             index += 1; // cerrar comilla
             token_list.push(tokens::Token {
@@ -69,12 +70,12 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
         }
         match is_number(&mut token_list, &name, line) {
             Ok(ok) => if ok{continue;},
-            Err(err) => return Err(lexer_error::LexerError{kind: err,line:line}),
+            Err(err) => return Err(lexer_error::LexerError{kind: err,line:line,file}),
         }
         if is_keyword(&mut token_list, &name, line) { continue; }
         if contains_invalid_caracter(&name) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidIndentifier{ide: name}, line });
+                kind: lexer_error::ErrorType::InvalidIndentifier{ide: name}, line ,file});
         }
         token_list.push(tokens::Token {
             kind: tokens::TokenType::Ide, line, value: name });

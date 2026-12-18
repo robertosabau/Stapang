@@ -7,13 +7,13 @@ use crate::value;
 use crate::value_source;
 use crate::variable;
 //Funtion to start the parsing
-pub fn parsing(tokens: Vec<tokens::Token>)->Result<Vec<node::Node>, parser_error::ParserError>{
+pub fn parsing(tokens: Vec<tokens::Token>,file:String)->Result<Vec<node::Node>, parser_error::ParserError>{
     let mut node_list:Vec<node::Node>=Vec::new();
     let mut index=0;
     let mut token;
     while index<tokens.len(){
         token=tokens[index].clone();
-        match generate_node(&mut token,&tokens,&mut index){
+        match generate_node(&mut token,&tokens,&mut index,file.clone()){
             Ok(node)=>{
                 node_list.push(node);
             }
@@ -25,10 +25,10 @@ pub fn parsing(tokens: Vec<tokens::Token>)->Result<Vec<node::Node>, parser_error
     Ok(node_list)
 }
 //Function to generate a node for instructions
-fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     match token.kind{
             tokens::TokenType::Pop|tokens::TokenType::Copy=>{
-                match is_pop_or_copy(&mut token,&tokens,&mut index){
+                match is_pop_or_copy(&mut token,&tokens,&mut index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -39,7 +39,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::Push=>{
-                match is_push(&mut token,&tokens,&mut index){
+                match is_push(&mut token,&tokens,&mut index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -50,7 +50,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::Read|tokens::TokenType::Parse=>{
-                match is_read_or_parse(token, tokens, &mut index){
+                match is_read_or_parse(token, tokens, &mut index,file.clone()){
                     Ok(node) =>{
                         *index+=1;
                         return Ok(node);},
@@ -62,7 +62,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
             | tokens::TokenType::Equ | tokens::TokenType::Greater | tokens::TokenType::Less
             | tokens::TokenType::GreaterEqu| tokens::TokenType::LessEqu | tokens::TokenType::Not
             | tokens::TokenType::And | tokens::TokenType::Or| tokens::TokenType::Mod|tokens::TokenType::Println=>{
-                match generic_comprobation(&token.kind.clone(), &mut token, &tokens, &mut index){
+                match generic_comprobation(&token.kind.clone(), &mut token, &tokens, &mut index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -73,7 +73,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::If=>{
-                match is_if(&mut token,&tokens,&mut index){
+                match is_if(&mut token,&tokens,&mut index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -84,7 +84,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::While=>{
-                match is_while(&mut token,&tokens,&mut index){
+                match is_while(&mut token,&tokens,&mut index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -95,7 +95,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::Var|tokens::TokenType::Arr=>{
-                match is_declated_instruction(&mut token,&tokens,&mut index){
+                match is_declated_instruction(&mut token,&tokens,&mut index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -106,7 +106,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             },
             tokens::TokenType::Function=>{
-                match is_function(token, tokens, index) {
+                match is_function(token, tokens, index,file.clone()) {
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -117,7 +117,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             }
             tokens::TokenType::Return=>{
-                match is_return(token, tokens, index){
+                match is_return(token, tokens, index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -128,7 +128,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             }
             tokens::TokenType::Do=>{
-                match is_do(token, tokens, index){
+                match is_do(token, tokens, index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -139,7 +139,7 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                 }
             }
             tokens::TokenType::Increment|tokens::TokenType::Decrement=>{
-                match is_increment_or_decrement(token, tokens, index){
+                match is_increment_or_decrement(token, tokens, index,file.clone()){
                     Ok(node)=>{
                         *index+=1;
                         return Ok(node);
@@ -148,24 +148,36 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                         return Err(error);
                     }
                 }
-            }
+            },
+            tokens::TokenType::Include=>{
+                match is_include(token, tokens, index,file.clone()){
+                    Ok(node)=>{
+                        *index+=1;
+                        return Ok(node);
+                    },
+                    Err(error)=>{
+                        return Err(error);
+                    }
+                }
+            },
             _=>{
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::KeyWorldExpected,
                     line: token.line,
+                    file,
                 };
                 return Err(error);
             }
         };
 }
 //Function to detect an pop
-fn is_pop_or_copy(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_pop_or_copy(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let instruction=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let kind:value_source::Identifier;
     //match to get the identifier
-    match get_identifier(token, tokens, index, &mut node_tokens){
+    match get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
         Ok(ide) => kind=ide,
         Err(error) => return Err(error),
     }
@@ -174,6 +186,7 @@ fn is_pop_or_copy(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -198,7 +211,7 @@ fn is_pop_or_copy(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
 pop name;
 pop name[number];
 */
-fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::NodeType;
     let final_node:node::Node;
@@ -207,11 +220,12 @@ fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usiz
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::ValueExcepted,
             line:token.line,
+            file,
         };
         return Err(error);
     }
     //Match to know which value we have
-    match get_value_source(token, tokens, index, &mut node_tokens){
+    match get_value_source(token, tokens, index, &mut node_tokens,file.clone()){
         Ok(source) =>node=node::NodeType::Pushnode { value: source },
         Err(err) => return Err(err),
     }
@@ -220,6 +234,7 @@ fn is_push(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usiz
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -234,7 +249,7 @@ push number;
 push String;
 */
 //Function for all the instruction without parameters
-fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize) -> Result<node::Node, parser_error::ParserError> {
+fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String) -> Result<node::Node, parser_error::ParserError> {
     let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     let node_kind;
@@ -271,6 +286,7 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
             return Err(parser_error::ParserError {
                 kind: parser_error::ErrorType::KeyWorldExpected,
                 line: token.line,
+                file,
             });
         }
     }
@@ -279,6 +295,7 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
         return Err(parser_error::ParserError {
             kind: parser_error::ErrorType::SemiColonExpected,
             line: token.line,
+            file,
         });
     }
 
@@ -294,7 +311,7 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
 /*
 keywold;
 */
-fn is_while(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_while(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
@@ -303,10 +320,11 @@ fn is_while(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usi
         let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
     }
-    nodes=match get_block_code(token, tokens, index, &mut node_tokens){
+    nodes=match get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
@@ -323,7 +341,7 @@ while{
     code
 }
 */
-fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
@@ -332,10 +350,11 @@ fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)-
         let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
     }
-    nodes=match get_block_code(token, tokens, index, &mut node_tokens){
+    nodes=match get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
@@ -345,7 +364,7 @@ fn is_if(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)-
     if *index + 1 < tokens.len()&& tokens[*index + 1].kind == tokens::TokenType::Else{
         //Added 1 to index to fix an error
         *index+=1;
-        alternative_node=match get_block_code(token, tokens, index, &mut node_tokens){
+        alternative_node=match get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
             Ok(list) => list,
             Err(err) => return Err(err),
         };
@@ -414,7 +433,7 @@ fn there_is_a_value(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
     }
 }
 //Function for the read instruction
-fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
     let format=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
@@ -424,6 +443,7 @@ fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::TypeExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -432,6 +452,7 @@ fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -451,12 +472,13 @@ fn is_read_or_parse(token:&mut tokens::Token,tokens:&Vec<tokens::Token>,index: &
     Ok(node)
 }
 //Function to get a identifier
-fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<value_source::Identifier,parser_error::ParserError>{
+fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<value_source::Identifier,parser_error::ParserError>{
     //Checking if is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token,tokens,index,&mut node_tokens){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -466,7 +488,7 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
     if check_if_is_token(tokens::TokenType::OBR,token, tokens, index, &mut node_tokens){
         let source;
         //Getting posiiton of array
-        match get_position_array(token, tokens, index, &mut node_tokens){
+        match get_position_array(token, tokens, index, &mut node_tokens,file.clone()){
             Ok(sour) =>source=sour,
             Err(error) => return Err(error),
         }
@@ -475,6 +497,7 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseBrakectExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
         }
@@ -488,12 +511,13 @@ fn get_identifier(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
 
 }
 //Function to get position in a array
-fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
+fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,node_tokens:&mut Vec<tokens::Token>,file:String)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
     //Checking if there is a token
     if !there_is_a_token(token, tokens, index, node_tokens) {
         let error = parser_error::ParserError {
             kind: parser_error::ErrorType::NumberExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -501,7 +525,7 @@ fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index
     if !matches!(token.kind,tokens::TokenType::Num {.. }){
         *index-=1;
         //Checking if is an identifiier
-        match get_identifier(token, tokens, index, node_tokens){
+        match get_identifier(token, tokens, index, node_tokens,file.clone()){
             Ok(identifier) => return Ok(Box::new(value_source::ValueSource::Identifier(identifier))),
             Err(error) => return Err(error),
         }
@@ -513,11 +537,12 @@ fn get_position_array(token:&mut tokens::Token,tokens: &Vec<tokens::Token>,index
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::NumberExpected,
                 line: token.line,
+                file,
             };
             return Err(error);}
     }
 }
-fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
@@ -529,6 +554,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     };
@@ -538,6 +564,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenParenthesisExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -545,19 +572,21 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
     while token.kind!=tokens::TokenType::CPA{
         match get_parameter(token,tokens,index,&mut node_tokens){
           Ok(parameter)=>parameters.push(parameter),
-          Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line}),
+          Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line,file}),
         }
         //Checking if there is a token
         if !there_is_a_token(token, tokens, index, &mut node_tokens){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseParenthesisExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
         }
@@ -568,6 +597,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CloseParenthesisExpected,
                     line: token.line,
+                    file,
                 };
                 return Err(error);
                 }
@@ -577,6 +607,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CommaExpected,
                     line: token.line,
+                    file,
                 };
                 return Err(error);
             },
@@ -586,7 +617,8 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
     if token.kind!=tokens::TokenType::CPA{
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected ,
-            line: token.line
+            line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -595,6 +627,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -609,6 +642,7 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::TypeExpected,
                     line: token.line,
+                    file,
                 };
                 return Err(error);
             }
@@ -625,15 +659,17 @@ fn is_function(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
                 line: token.line,
+                file,
             };
             return Err(error);
             }
         }
         _=> return Err(parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
-            line: token.line})
+            line: token.line,
+            file,})
     }
-    nodes=match get_block_code(token, tokens, index, &mut node_tokens){
+    nodes=match get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
@@ -671,13 +707,14 @@ fn get_parameter(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &m
     Ok(parameter::Parameter::new(name,kind,style))
 }
 //Function to get a block of code, checking from 
-fn get_block_code(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<Vec<node::Node>,parser_error::ParserError>{
+fn get_block_code(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<Vec<node::Node>,parser_error::ParserError>{
     let mut nodes:Vec<node::Node>=Vec::new();
     //Checking if there is a open parenthesis
     if token.kind!=tokens::TokenType::OCB{
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
-            line: token.line
+            line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -686,12 +723,13 @@ fn get_block_code(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseBrakectExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
     //While for betting or the nodes inside the block of code
     while *index<tokens.len()&&token.kind!=tokens::TokenType::CCB{
-        match generate_node(token, tokens, index){
+        match generate_node(token, tokens, index,file.clone()){
             Ok(list)=>{
                 nodes.push(list);
             }
@@ -706,6 +744,7 @@ fn get_block_code(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
         }
@@ -714,13 +753,14 @@ fn get_block_code(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
     Ok(nodes)
 }
 //Function to get an instruction that is declarates something
-fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let name:String;
@@ -732,6 +772,7 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     };
@@ -742,11 +783,12 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenBracketExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
         };
         //Checking if there is the number of the positions of the array
-        match get_position_array(token, tokens, index, &mut node_tokens){
+        match get_position_array(token, tokens, index, &mut node_tokens,file.clone()){
             Ok(pos) =>num=pos,
             Err(error) => return Err(error),
         }
@@ -755,6 +797,7 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseBrakectExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
         }
@@ -764,6 +807,7 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::ColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -772,6 +816,7 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::TypeExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -780,6 +825,7 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -802,13 +848,14 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
             let error=parser_error::ParserError{
             kind: parser_error::ErrorType::KeyWorldExpected ,
             line: token.line,
+            file,
             };
             return Err(error);
         }
     };
     Ok(node)
 }
-fn is_return(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_return(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     //Checking if there is not a token
@@ -816,6 +863,7 @@ fn is_return(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut u
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseBrakectExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -849,22 +897,22 @@ fn is_return(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut u
         tokens::TokenType::Ide=>{
             *index-=1;
             //match to get the identifier
-            match get_identifier(token, tokens, index, &mut node_tokens){
+            match get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
                 Ok(ide) =>node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Identifier(ide)}},tokens:node_tokens.clone()},
 
                 Err(error) => return Err(error),
             }
         }
-        _=> return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,}),
+        _=> return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,file,}),
     }
     //Checking if there is the end of line
     if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
-        return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,});
+        return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,file,});
     }
     Ok(node)
 }
 //Function to detect do instruction
-fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)->Result<node::Node, parser_error::ParserError>{
+fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     let mut parameters:Vec<value_source::ValueSource>=Vec::new();
@@ -873,6 +921,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     };
@@ -882,6 +931,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenParenthesisExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -889,11 +939,12 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected,
             line: token.line,
+            file,
         };
         return Err(error);
     }
     while token.kind!=tokens::TokenType::CPA{
-        match get_value_source(token,tokens,index,&mut node_tokens){
+        match get_value_source(token,tokens,index,&mut node_tokens,file.clone()){
           Ok(parameter)=>parameters.push(parameter),
           Err(err) =>return Err(err),
         }
@@ -902,6 +953,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseParenthesisExpected,
                 line: token.line,
+                file,
             };
             return Err(error);
         }
@@ -912,6 +964,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CloseParenthesisExpected,
                     line: token.line,
+                    file,
                 };
                 return Err(error);
                 }
@@ -921,6 +974,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CommaExpected,
                     line: token.line,
+                    file,
                 };
                 return Err(error);
             },
@@ -930,7 +984,8 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
     if token.kind!=tokens::TokenType::CPA{
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected ,
-            line: token.line
+            line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -939,6 +994,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -946,7 +1002,7 @@ fn is_do(token: &mut tokens::Token,tokens:&Vec<tokens::Token>,index: &mut usize)
     Ok(node)
 }
 //Function to get the value source
-fn get_value_source(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<value_source::ValueSource,parser_error::ParserError>{
+fn get_value_source(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<value_source::ValueSource,parser_error::ParserError>{
     //Match to know which value we have
     match token.kind{
         tokens::TokenType::True =>{
@@ -968,7 +1024,7 @@ fn get_value_source(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index:
         tokens::TokenType::Ide=>{
             *index-=1;
             //match to get the identifier
-            match get_identifier(token, tokens, index, &mut node_tokens){
+            match get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
                 Ok(ide) => return Ok(value_source::ValueSource::Identifier(ide)),
                 Err(error) => return Err(error),
             }
@@ -977,13 +1033,14 @@ fn get_value_source(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index:
             let error=parser_error::ParserError{
             kind: parser_error::ErrorType::ValueExcepted,
             line:token.line,
+            file,
         };
             return Err(error);
         }
     }
 }
 
-fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
     let instruction=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
@@ -993,6 +1050,7 @@ fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Toke
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected,
             line:token.line,
+            file,
         };
         return Err(error);
     }
@@ -1009,7 +1067,7 @@ fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Toke
     //Reduce index to adjust
     *index-=1;
     //match to get the identifier
-    match get_identifier(token, tokens, index, &mut node_tokens){
+    match get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
         Ok(ide) => kind=ide,
         Err(error) => return Err(error),
     }
@@ -1018,6 +1076,7 @@ fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Toke
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file,
         };
         return Err(error);
     }
@@ -1032,7 +1091,7 @@ fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Toke
 
 }
 
-fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,actual_file:String)->Result<node::Node,parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let file;
@@ -1041,6 +1100,7 @@ fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut 
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::StringExpected ,
             line: token.line,
+            file:actual_file,
         };
         return Err(error);
     }
@@ -1050,6 +1110,7 @@ fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut 
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
+            file:actual_file,
         };
         return Err(error);
     }

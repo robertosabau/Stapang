@@ -2,7 +2,7 @@ use crate::{calculator, evaluator_error, node, parameter, symbols, value::{self}
 use std::io;
 
 //Function to start the evaluation
-pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::EvaluatorError>{
+pub fn evaluation(nodes:Vec<node::Node>,file:String)->Result<bool, evaluator_error::EvaluatorError>{
     //Struct for symbols and stack
     let mut symbols=SymbolTable::new();
     //Loop for get all the symbols declared in the code
@@ -11,13 +11,13 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
             node::NodeType::FunctionNode { ref name, ref parameters, ref return_value,ref actions }=>{
                 match symbols.add_function(name.to_string(), parameters.to_vec(),actions.to_vec(), return_value.clone()){
                     Ok(_) => continue,
-                    Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line}),
+                    Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line,file}),
                 }
             }
             _=>continue,
         }
     }
-    match evaluate_nodes(nodes,&mut symbols){
+    match evaluate_nodes(nodes,&mut symbols,file.clone()){
         Ok(_)=>{
             return Ok(true);
         }
@@ -27,7 +27,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
     }
 }
 //Function to send the node where it has to go
-fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Option<value::Value>, evaluator_error::EvaluatorError>{
+fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String)->Result<Option<value::Value>, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
         match node.kind.clone(){
@@ -40,6 +40,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                         let error=evaluator_error::EvaluatorError{
                             kind:error,
                             line:node.tokens[0].line,
+                            file,
                         };
                         return Err(error);
                     }
@@ -50,7 +51,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                 //Adding array if all good
                 match symbols.add_array(name, kind, positions){
                     Ok(_) => continue,
-                    Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line }),
+                    Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
                 }
             }
             node::NodeType::VoidNode=>{
@@ -59,7 +60,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
             node::NodeType::Popnode { ide } =>{
                 match pop_traitment(symbols,ide){
                     Ok(_) =>{}
-                    Err(error) =>return Err(evaluator_error::EvaluatorError{kind:error,line:node.tokens[0].line}),
+                    Err(error) =>return Err(evaluator_error::EvaluatorError{kind:error,line:node.tokens[0].line,file,}),
                 }
             }
             node::NodeType::Pushnode { .. } =>{
@@ -68,7 +69,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(error) => {
                         let err=evaluator_error::EvaluatorError{
                             kind:error,
-                            line:node.tokens[0].line
+                            line:node.tokens[0].line,
+                            file,
                         };
                         return Err(err);
                     }
@@ -81,6 +83,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                         let error=evaluator_error::EvaluatorError{
                             kind:err,
                             line:node.tokens[0].line,
+                            file,
                         };
                         return Err(error);
                     },
@@ -93,7 +96,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(_) =>{
                             return Err(evaluator_error::EvaluatorError {
                                 kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
-                                line: node.tokens[0].line 
+                                line: node.tokens[0].line,
+                                file,
                             });
                     } 
                 };
@@ -102,11 +106,12 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     return Err(evaluator_error::EvaluatorError{
                         kind: evaluator_error::ErrorType::BooleanExpected,
                         line: node.tokens[0].line,
+                        file,
                     })
                 }
                 //Executing instruction in case of true
                 if value.is_a_true(){
-                    match evaluate_nodes(instructions, symbols){
+                    match evaluate_nodes(instructions, symbols,file.clone()){
                         Ok(Some(value)) => return Ok(Some(value)),
                         Ok(None) => continue,
                         Err(error) => return Err(error),
@@ -114,7 +119,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                 }
                 //Executing instruction in case of false
                 else{
-                    match evaluate_nodes(else_instructions, symbols){
+                    match evaluate_nodes(else_instructions, symbols,file.clone()){
                         Ok(Some(value)) => return Ok(Some(value)),
                         Ok(None) => continue,
                         Err(error) => return Err(error),
@@ -128,7 +133,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(_) =>{
                             return Err(evaluator_error::EvaluatorError {
                                 kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
-                                line: node.tokens[0].line 
+                                line: node.tokens[0].line,
+                                file,
                             });
                         
                     } 
@@ -138,11 +144,12 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     return Err(evaluator_error::EvaluatorError{
                         kind: evaluator_error::ErrorType::BooleanExpected,
                         line: node.tokens[0].line,
+                        file,
                     })
                 }
                 //Entering a while if the value was a boolean true
                 while value.is_a_true(){
-                    match evaluate_nodes(instructions.clone(), symbols){
+                    match evaluate_nodes(instructions.clone(), symbols,file.clone()){
                         Ok(Some(value)) => return Ok(Some(value)),
                         Ok(None) =>{},
                         Err(error) => return Err(error),
@@ -153,7 +160,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                         Err(_) =>{
                             return Err(evaluator_error::EvaluatorError {
                                 kind: evaluator_error::ErrorType::StackEmpty{expected:1,found:0},
-                                line: node.tokens[0].line 
+                                line: node.tokens[0].line,
+                                file,
                             });
                         } 
                     };
@@ -164,7 +172,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                 //Adding variable
                 match symbols.add_variable(name, kind){
                     Ok(_) => continue,
-                    Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line }),
+                    Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
                 }
             }
             node::NodeType::ReadNode {format} => {
@@ -173,7 +181,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(error) => {
                         let err=evaluator_error::EvaluatorError{
                             kind:error,
-                            line:node.tokens[0].line
+                            line:node.tokens[0].line,
+                            file,
                         };
                         return Err(err);
                     }
@@ -185,7 +194,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(err) =>{
                         let err=evaluator_error::EvaluatorError{
                             kind:err,
-                            line:node.tokens[0].line
+                            line:node.tokens[0].line,
+                            file,
                         };
                         return Err(err);
                     },
@@ -197,7 +207,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(err) =>{
                         let err=evaluator_error::EvaluatorError{
                             kind:err,
-                            line:node.tokens[0].line
+                            line:node.tokens[0].line,
+                            file,
                         };
                         return Err(err);
                     },
@@ -210,13 +221,13 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     value::ReturnValue::Value { value } =>{
                         match get_value_from_value_source(symbols, value){
                             Ok(value) => return Ok(Some(value)),
-                            Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line}),
+                            Err(err) => return Err(evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line,file,}),
                         }
                     },
                 }
             },
             node::NodeType::DoNode { name, arguments } =>{
-                match do_traitment(symbols, &name, arguments,node.tokens[0].line){
+                match do_traitment(symbols, &name, arguments,node.tokens[0].line,file.clone()){
                     Ok(_) => {},
                     Err(err) => return Err(err),
                 }
@@ -227,7 +238,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(err) =>{
                         let err=evaluator_error::EvaluatorError{
                             kind:err,
-                            line:node.tokens[0].line
+                            line:node.tokens[0].line,
+                            file,
                         };
                         return Err(err);
                     },
@@ -771,14 +783,14 @@ fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::Valu
         }
 }
 
-fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize)->Result<bool,evaluator_error::EvaluatorError>{
+fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize,file:String)->Result<bool,evaluator_error::EvaluatorError>{
     let mut local_symbols=SymbolTable::new();
     let actions_to_do;
     let parameters_expected;
     let type_return;
     //Checking if the identifier exists
     if !symbols.cointais_identifier(name){
-        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line});
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file});
     }
     //Case is a function
     match symbols.get_function(name){
@@ -791,15 +803,15 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
                 }
             }
         },
-        None =>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line}),
+        None =>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file}),
     }
     //checking if parameters are not okey
     if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected){
-        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line});
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line,file});
     }
     local_symbols.set_symbols(symbols.get_symbols());
     //Execute all the actions of the function
-    let value=match evaluate_nodes(actions_to_do, &mut local_symbols){
+    let value=match evaluate_nodes(actions_to_do, &mut local_symbols,file.clone()){
         Ok(Some(val)) => val,
         Ok(None)=>value::Value::set_as_null(),
         Err(err) => return Err(err),
@@ -818,7 +830,7 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
         (value::ValueType::Boolean(_), symbols::FunctionReturnType::Bool)|
         (value::ValueType::Boolean(_), symbols::FunctionReturnType::Any) => symbols.push_stack(value),
         (value::ValueType::Null, symbols::FunctionReturnType::None) => {},
-        _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidReturnValue,line}),
+        _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidReturnValue,line,file}),
     }
     Ok(true)
 }

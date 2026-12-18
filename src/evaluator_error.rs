@@ -1,6 +1,7 @@
 pub struct EvaluatorError{
     pub kind: ErrorType,
     pub line: usize,
+    pub file:String,
 }
 pub enum ErrorType{
     BooleanExpected,

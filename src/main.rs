@@ -1,6 +1,7 @@
 use std::env;
 use std::fs;
 use std::time::Duration;
+use std::path::Path;
 use std::time::Instant;
 use crate::lexer_error::LexerError;
 use crate::parser_error::ParserError;
@@ -49,11 +50,11 @@ fn main() {
 
     match fs::read_to_string(file_route) {
         Ok(code) => {
-            match lexer::tokenize(code,file_route.clone()){
+            match lexer::tokenize(code,Path::new(file_route).file_name().unwrap().to_string_lossy().to_string()){
             Ok(tokens)=>{
-                match parser::parsing(tokens){
+                match parser::parsing(tokens,Path::new(file_route).file_name().unwrap().to_string_lossy().to_string()){
                     Ok(nodes)=>{
-                        match evaluator::evaluation(nodes){
+                        match evaluator::evaluation(nodes,Path::new(file_route).file_name().unwrap().to_string_lossy().to_string()){
                             Ok(_) =>{}
                             Err(problem) =>{ 
                                 show_evaluator_error(problem);
@@ -86,16 +87,16 @@ fn show_lexer_error(error:LexerError){
     eprint!("\x1b[31m\n");
     match error.kind{
         lexer_error::ErrorType::UnclosedString=>{
-            eprintln!("Syntax Error: Unterminated string in line {}",error.line);
+            eprintln!("Syntax Error: Unterminated string in line {} in file {}",error.line,error.file);
         },
         lexer_error::ErrorType::InvalidCharacter{car}=>{
-            eprintln!("Syntax Error: Invalid character '{}' found in line {}",car,error.line);
+            eprintln!("Syntax Error: Invalid character '{}' found in line {} in file {}",car,error.line,error.file);
         }
         lexer_error::ErrorType::InvalidIndentifier{ide}=>{
-            eprintln!("Syntax Error: Invalid identifier \"{}\" found in line {}",ide,error.line);
+            eprintln!("Syntax Error: Invalid identifier \"{}\" found in line {} in file {}",ide,error.line,error.file);
         }
         lexer_error::ErrorType::InvalidNumber{num} =>{
-            eprintln!("Syntax Error: Invalid number \"{}\" found in line {}",num,error.line);
+            eprintln!("Syntax Error: Invalid number \"{}\" found in line {} in file {}",num,error.line,error.file);
         }
     }
     eprint!("\x1b[0m");
@@ -104,52 +105,52 @@ fn show_parser_error(error:ParserError){
     eprint!("\x1b[31m\n");
     match error.kind{
         parser_error::ErrorType::KeyWorldExpected=>{
-            eprintln!("Syntax Error: Keyword expected in line {}",error.line);
+            eprintln!("Syntax Error: Keyword expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::ValueExcepted=>{
-            eprintln!("Syntax Error: Value expected in line {}",error.line);
+            eprintln!("Syntax Error: Value expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::SemiColonExpected=>{
-            eprintln!("Syntax Error: ';' expected in line {}",error.line);
+            eprintln!("Syntax Error: ';' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::OpenBracketExpected=>{
-            eprintln!("Syntax Error: '[' expected in line {}",error.line);
+            eprintln!("Syntax Error: '[' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::CloseBrakectExpected=>{
-            eprintln!("Syntax Error: ']' expected in line {}",error.line);
+            eprintln!("Syntax Error: ']' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::NumberExpected=>{
-            eprintln!("Syntax Error: An unsigned number expected in line {}",error.line);
+            eprintln!("Syntax Error: An unsigned number expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::OpenCurvyBrackedExpected=>{
-            eprintln!("Syntax Error: '{{' expected in line {}",error.line);
+            eprintln!("Syntax Error: '{{' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::CloseCurvyBrackedExpected=>{
-            eprintln!("Syntax Error: '}}' expected in line {}",error.line);
+            eprintln!("Syntax Error: '}}' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::ColonExpected=>{
-            eprintln!("Syntax Error: ':' expected in line {}",error.line);
+            eprintln!("Syntax Error: ':' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::TypeExpected=>{
-            eprintln!("Syntax Error: Type expected in line {}",error.line);
+            eprintln!("Syntax Error: Type expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::IdentifierExpected =>{
-            eprintln!("Syntax Error: Identifier expected in line {}",error.line);
+            eprintln!("Syntax Error: Identifier expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::OpenParenthesisExpected => {
-            eprintln!("Syntax Error: '(' expected in line {}",error.line);
+            eprintln!("Syntax Error: '(' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::CloseParenthesisExpected => {
-            eprintln!("Syntax Error: ')' expected in line {}",error.line);
+            eprintln!("Syntax Error: ')' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::CommaExpected => {
-            eprintln!("Syntax Error: ',' expected in line {}",error.line);
+            eprintln!("Syntax Error: ',' expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::StructureExpected => {
-            eprintln!("Syntax Error: data structure expected in line {}",error.line);
+            eprintln!("Syntax Error: data structure expected in line {} in file {}",error.line,error.file);
         }
         parser_error::ErrorType::StringExpected => {
-            eprintln!("Syntax Error: string expected in line {}",error.line);
+            eprintln!("Syntax Error: string expected in line {} in file {}",error.line,error.file);
         }
     }
     eprint!("\x1b[0m");
@@ -158,66 +159,66 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
     eprint!("\x1b[31m\n");
     match error.kind {
         evaluator_error::ErrorType::BooleanExpected=>{
-            eprintln!("Runtime Error: Boolean value expected at the top of the stack in line {}",error.line);
+            eprintln!("Runtime Error: Boolean value expected at the top of the stack in line {} in file {}",error.line,error.file);
         }
         evaluator_error::ErrorType::StackEmpty{expected,found} =>{
             if expected==1{
-                eprintln!("Runtime Error: Expected {} value in the stack but found only {} in line {}",expected,found,error.line)
+                eprintln!("Runtime Error: Expected {} value in the stack but found only {} in line {} in file {}",expected,found,error.line,error.file)
             }
             else{
-                eprintln!("Runtime Error: Expected {} values in the stack but found only {} in line {}",expected,found,error.line)
+                eprintln!("Runtime Error: Expected {} values in the stack but found only {} in line {} in file {}",expected,found,error.line,error.file)
             }
         }
         evaluator_error::ErrorType::VariableNotDefined { name } =>{
-            eprintln!("Runtime Error: Variable '{}' is not defined in line {}",name,error.line)
+            eprintln!("Runtime Error: Variable '{}' is not defined in line {} in file {}",name,error.line,error.file)
         }
         evaluator_error::ErrorType::ArrayNotDefined { name } =>{ 
-            eprintln!("Runtime Error: Array '{}' is not defined in line {}",name,error.line)
+            eprintln!("Runtime Error: Array '{}' is not defined in line {} in file {}",name,error.line,error.file)
         }
         evaluator_error::ErrorType::InternarError =>{
             eprintln!("Internal Error: An unexpected error occurred inside the interpreter.")
         }
         evaluator_error::ErrorType::OutOfBound =>{
-            eprintln!("Runtime Error: Attempted to access an array position out of bounds in line {}",error.line)
+            eprintln!("Runtime Error: Attempted to access an array position out of bounds in line {} in file {}",error.line,error.file)
         }
         evaluator_error::ErrorType::InvalidType =>{
-            eprintln!("Runtime Error: Invalid type used in line {}",error.line)
+            eprintln!("Runtime Error: Invalid type used in line {} in file {}",error.line,error.file)
         }
         evaluator_error::ErrorType::DivisionByZero => {
-            eprintln!("Runtime Error: Division by zero in line {}",error.line)
+            eprintln!("Runtime Error: Division by zero in line {} in file {}",error.line,error.file)
         }
         evaluator_error::ErrorType::ReadError => {
-            eprintln!("Runtime Error: Unable to read from standard input in line {}",error.line)
+            eprintln!("Runtime Error: Unable to read from standard input in line {} in file {}",error.line,error.file)
         }
         evaluator_error::ErrorType::ConversionError{value,format} => {
-            eprintln!("Runtime Error: Failed to convert \"{}\" into {} in line {}",value,format,error.line)
+            eprintln!("Runtime Error: Failed to convert \"{}\" into {} in line {} in file {}",value,format,error.line,error.file)
         }
         evaluator_error::ErrorType::InvalidValue => {
-            eprintln!("Runtime Error: Attempted to assign an incompatible value to a variable or array position in line {}",error.line)
+            eprintln!("Runtime Error: Attempted to assign an incompatible value to a variable or array position in line {} in file {}",error.line,error.file)
         }
         evaluator_error::ErrorType::VariableNotInicializated { name } =>{
-            eprintln!("Runtime Error: Variable '{}' is not initialized in line {}",name,error.line)
+            eprintln!("Runtime Error: Variable '{}' is not initialized in line {} in file {}",name,error.line,error.file)
         }
         evaluator_error::ErrorType::ArrayNotInicializated { name,position } =>{
-            eprintln!("Runtime Error: Position {} in array '{}' is not initialized in line {}",position,name,error.line)
+            eprintln!("Runtime Error: Position {} in array '{}' is not initialized in line {} in file {}",position,name,error.line,error.file)
         }
         evaluator_error::ErrorType::SymbolRedefined { name } =>{
-            eprintln!("Runtime Error: Tried to redefine symbol {} in line {}",name,error.line)
+            eprintln!("Runtime Error: Tried to redefine symbol {} in line {} in file {}",name,error.line,error.file)
         }
         evaluator_error::ErrorType::AritmeticOverflow { operator, num1, num2 } => {
-            eprintln!("Runtime Error: Arithmetic overflow in line {} while evaluating {} {} {}",error.line,num1,operator,num2)
+            eprintln!("Runtime Error: Arithmetic overflow in line {} while evaluating {} {} {} in file {}",error.line,num1,operator,num2,error.file)
         }
         evaluator_error::ErrorType::MemoryAllocationFailed { byte } =>{
-            eprintln!("Runtime Error: Failed to allocate {} bytes in line {}",byte,error.line)
+            eprintln!("Runtime Error: Failed to allocate {} bytes in line {} in file {}",byte,error.line,error.file)
         }
         evaluator_error::ErrorType::SymbolNotDefined{name } => {
-            eprintln!("Runtime Error: {} not defined in line {}",name,error.line)
+            eprintln!("Runtime Error: {} not defined in line {} in file {}",name,error.line,error.file)
         }
         evaluator_error::ErrorType::InvalidArgument => {
-            eprintln!("Runtime Error: Invalid Argument in line {}",error.line)
+            eprintln!("Runtime Error: Invalid Argument in line {} in file {}",error.line,error.file)
         }
         evaluator_error::ErrorType::InvalidReturnValue => {
-            eprintln!("Runtime Error: Invalid return value in line {}",error.line)
+            eprintln!("Runtime Error: Invalid return value in line {} in file {}",error.line,error.file)
         }
     }
     eprint!("\x1b[0m");
