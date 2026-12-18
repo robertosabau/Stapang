@@ -31,7 +31,7 @@ pub fn evaluation(nodes:Vec<node::Node>)->Result<bool, evaluator_error::Evaluato
 fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Option<value::Value>, evaluator_error::EvaluatorError>{
     //For to pass around every node
     for node in nodes{
-        match node.kind{
+        match node.kind.clone(){
             node::NodeType::AddNode|node::NodeType::AndNode|node::NodeType::GreaterEquNode|node::NodeType::GreaterNode|node::NodeType::DivNode
             |node::NodeType::EquNode|node::NodeType::LessEquNode|node::NodeType::SubNode|node::NodeType::MultNode|node::NodeType::ModNode
             |node::NodeType::LessNode|node::NodeType::OrNode|node::NodeType::NotNode =>{
@@ -222,6 +222,18 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable)->Result<Op
                     Err(err) => return Err(err),
                 }
             },
+            node::NodeType::IncrementNode { ide }|node::NodeType::DecrementNode { ide }=>{
+                match increment_decrement_tractment(symbols, ide, node.kind){
+                    Ok(_) => {},
+                    Err(err) =>{
+                        let err=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line
+                        };
+                        return Err(err);
+                    },
+                }
+            }
         }
     }
     Ok(None)
@@ -886,6 +898,98 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
     }
     true
 }
+
+fn increment_decrement_tractment(symbols:&mut SymbolTable,ide:Option<value_source::Identifier>,instruction:node::NodeType)->Result<bool,evaluator_error::ErrorType>{
+    let mut value;
+    //Match in function of ide
+    match &ide{
+        Some(identifier) =>{
+            match identifier.clone(){
+                value_source::Identifier::Variable(name) =>{
+                    value=match symbols.get_variable_value(&name){
+                        Ok(val) => val,
+                        Err(error) => return Err(error),
+                    };
+                }
+                value_source::Identifier::Array { name, position } =>{
+                    //Getting position in the array
+                    let index:usize=match get_position_array(symbols, &position){
+                        Ok(num) => num,
+                        Err(error) => return Err(error),
+                    };
+                    value=match symbols.get_array_position_value(&name, index){
+                        Ok(val) => val,
+                        Err(error) => return Err(error),
+                    };
+                }
+            }
+        },
+        None => {
+            value=match symbols.copy_stack(){
+                Ok(val) => val,
+                Err(_) => return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0}),
+            };
+        },
+    }
+    value=match value.kind{
+        value::ValueType::UInt(num) =>{
+            if let node::NodeType::IncrementNode { .. }=instruction{
+                value::Value::set_as_uint(num+1)
+            }
+            else{
+                value::Value::set_as_uint(num-1)
+            }
+            
+        },
+        value::ValueType::Int(num) => {
+            if let node::NodeType::IncrementNode { .. }=instruction{
+                value::Value::set_as_int(num+1)
+            }
+            else{
+                value::Value::set_as_int(num-1)
+            }
+            
+        },
+        value::ValueType::Float(num) =>{
+            if let node::NodeType::IncrementNode { .. }=instruction{
+                value::Value::set_as_float(num+1.0)
+            }
+            else{
+                value::Value::set_as_float(num-1.0)
+            }
+            
+        },
+        _=>return Err(evaluator_error::ErrorType::InvalidType),
+    };
+    match ide{
+        //Return the value at the corresponent place
+        Some(identifier) =>{
+            match identifier{
+                value_source::Identifier::Variable(name) =>{
+                    match symbols.set_variable_value(&name,value){
+                        Ok(_) =>{},
+                        Err(error) => return Err(error),
+                    };
+                }
+                value_source::Identifier::Array { name, position } =>{
+                    //Getting position in the array
+                    let index:usize=match get_position_array(symbols, &position){
+                        Ok(num) => num,
+                        Err(error) => return Err(error),
+                    };
+                    match symbols.set_array_position_value(&name, index,value){
+                        Ok(_) =>{},
+                        Err(error) => return Err(error),
+                    };
+                }
+            }
+        },
+        //Push back the value
+        None => symbols.push_stack(value),
+    }
+    Ok(true)
+}
+
 
 //Struct for symbol table
 struct SymbolTable{

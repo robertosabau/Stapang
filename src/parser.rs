@@ -139,6 +139,17 @@ fn generate_node(mut token:&mut tokens::Token,tokens: &Vec<tokens::Token>,mut in
                     }
                 }
             }
+            tokens::TokenType::Increment|tokens::TokenType::Decrement=>{
+                match is_increment_or_decrement(token, tokens, index){
+                    Ok(node)=>{
+                        *index+=1;
+                        return Ok(node);
+                    },
+                    Err(error)=>{
+                        return Err(error);
+                    }
+                }
+            }
             _=>{
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::KeyWorldExpected,
@@ -971,4 +982,53 @@ fn get_value_source(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index:
             return Err(error);
         }
     }
+}
+
+fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize)->Result<node::Node,parser_error::ParserError>{
+    let instruction=token.kind.clone();
+    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+    let node: node::Node;
+    let kind:value_source::Identifier;
+    //Checking if there is a token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::SemiColonExpected,
+            line:token.line,
+        };
+        return Err(error);
+    }
+    if token.kind==tokens::TokenType::EOL{
+        if instruction==tokens::TokenType::Increment{
+            node=node::Node{kind:node::NodeType::IncrementNode { ide: None },tokens:node_tokens};
+            return Ok(node);
+        }
+        else{
+            node=node::Node{kind:node::NodeType::DecrementNode { ide: None },tokens:node_tokens};
+            return Ok(node);
+        }
+    }
+    //Reduce index to adjust
+    *index-=1;
+    //match to get the identifier
+    match get_identifier(token, tokens, index, &mut node_tokens){
+        Ok(ide) => kind=ide,
+        Err(error) => return Err(error),
+    }
+    //Checking if the sentence is closed with a semicolon, the end of the sentence
+    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+         let error=parser_error::ParserError{
+            kind: parser_error::ErrorType::SemiColonExpected ,
+            line: token.line,
+        };
+        return Err(error);
+    }
+    if instruction==tokens::TokenType::Increment{
+        node=node::Node{kind:node::NodeType::IncrementNode { ide: Some(kind) },tokens:node_tokens};
+        return Ok(node);
+    }
+    else{
+        node=node::Node{kind:node::NodeType::DecrementNode { ide: Some(kind) },tokens:node_tokens};
+        return Ok(node);
+    }
+
 }

@@ -194,6 +194,8 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
         "function"=>token_kind=tokens::TokenType::Function,
         "return"=>token_kind=tokens::TokenType::Return,
         "do"=>token_kind=tokens::TokenType::Do,
+        "increment"=>token_kind=tokens::TokenType::Increment,
+        "decrement"=>token_kind=tokens::TokenType::Decrement,
         _=> return false,
     }
     let token=tokens::Token{

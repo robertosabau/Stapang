@@ -27,6 +27,8 @@ pub enum NodeType{
     FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType},
     ReturnNode{value:value::ReturnValue}, //Node for return instruction
     DoNode{name: String,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
+    IncrementNode{ide:Option<value_source::Identifier>}, //Node for instruction increment
+    DecrementNode{ide:Option<value_source::Identifier>}, //Node for instruction decrement
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction

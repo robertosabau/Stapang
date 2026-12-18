@@ -22,6 +22,8 @@ pub enum TokenType{
     Function, //Instruction to declare functions
     Return, //Instruction to return
     Do, //Instruction to do functions
+    Increment, //Instruction to up 1 value a numeric value
+    Decrement, //Instructio to down 1 value a numeric value
     //Keyworld no instructions
     True, //Boolean true
     False, //Boolean false
