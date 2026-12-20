@@ -63,6 +63,7 @@ pub enum TokenType{
     COL, //Colon
     COM, //Comma
     NEL, //Newline
+    Asign, //Equal
     EOL, // End of Line
 }
 #[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord)]

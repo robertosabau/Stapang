@@ -23,4 +23,5 @@ pub enum ErrorType{
     SymbolNotDefined{name:String},
     InvalidArgument,
     InvalidReturnValue,
+    InitializedArrayWithLenghtExpected{number:usize}
 }

@@ -1,3 +1,4 @@
+use crate::parser;
 use crate::tokens;
 use crate::value;
 use crate::value_source;
@@ -20,8 +21,8 @@ pub enum NodeType{
     PrintNode{ln:bool,newline:bool}, //Node for print instruction
     IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction
     WhileNode{instructions:Vec<Node>}, //Node for while instruction
-    VarNode {name: String,kind:variable::VariableType}, //Node for var instruction
-    ArrNode {name: String,positions:Box<value_source::ValueSource>,kind:variable::VariableType},//Node for arr instruction
+    VarNode {name: String,kind:variable::VariableType,asing_value:Option<value_source::ValueSource>}, //Node for var instruction
+    ArrNode {name: String,positions:parser::PositionsPair,kind:variable::VariableType,asign_value:Option<Vec<value_source::ValueSource>>},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
     FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType},

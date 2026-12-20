@@ -57,11 +57,46 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                 }
 
             }
-            node::NodeType::ArrNode {name,positions,kind }=>{
+            node::NodeType::ArrNode {name,positions,kind,asign_value }=>{
+                let path=match (positions.declared_position,positions.asigned_position){
+                    (None, None) => return Err(evaluator_error::EvaluatorError{kind: evaluator_error::ErrorType::InternarError, line:node.tokens[0].line,file, }),
+                    (None, Some(number)) => Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(number))),
+                    (Some(pos), None) => pos,
+                    (Some(pos), Some(num)) =>{
+                        let value=match get_position_array(symbols,&pos){
+                            Ok(val)=>val,
+                            Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
+                        };
+                        if value==num{
+                            pos
+                        }
+                        else
+                        {
+                            return Err(evaluator_error::EvaluatorError{kind: evaluator_error::ErrorType::InitializedArrayWithLenghtExpected { number: value }, line:node.tokens[0].line,file, });
+                        }
+                    },
+                };
                 //Adding array if all good
-                match symbols.add_array(name, kind, positions){
-                    Ok(_) => continue,
+                match symbols.add_array(name.clone(), kind, path){
+                    Ok(_) => {},
                     Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
+                }
+                //Checking if there is an asign_value
+                match asign_value {
+                    Some(values) =>{ 
+                        let mut value_list=Vec::new();
+                        for value_source in values{
+                            match get_value_from_value_source(symbols, value_source){
+                                Ok(value) => value_list.push(value),
+                                Err(err) =>return Err(evaluator_error::EvaluatorError{kind: err, line:node.tokens[0].line,file, }),
+                            }
+                        }
+                        match symbols.set_array(name, value_list){
+                            Ok(_)=>continue,
+                            Err(err)=>return Err(evaluator_error::EvaluatorError{kind: err, line:node.tokens[0].line,file, }),
+                        }
+                    }
+                    None => continue,
                 }
             }
             node::NodeType::VoidNode=>{
@@ -178,11 +213,25 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                 }
             }
             //Treatment variable creation
-            node::NodeType::VarNode { name,kind } => {
+            node::NodeType::VarNode { name,kind ,asing_value} => {
                 //Adding variable
-                match symbols.add_variable(name, kind){
-                    Ok(_) => continue,
+                match symbols.add_variable(name.clone(), kind){
+                    Ok(_) => {},
                     Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
+                }
+                match asing_value{
+                    Some(value_source) =>{
+                        //Getting value
+                        let value=match get_value_from_value_source(symbols, value_source){
+                            Ok(val) => val,
+                            Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
+                        };
+                        match symbols.set_variable_value(&name, value){
+                            Ok(_) => continue,
+                            Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
+                        }
+                    },
+                    None => continue,
                 }
             }
             node::NodeType::ReadNode {format} => {

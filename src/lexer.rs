@@ -94,6 +94,7 @@ fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize
         ':'=>tokens::TokenType::COL,
         ','=>tokens::TokenType::COM,
         '\u{037E}'=>tokens::TokenType::EOL, //Greek Question Mark
+        '='=>tokens::TokenType::Asign,
         _=>return false,
     };
     let token = tokens::Token {
@@ -211,7 +212,7 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
 }
 fn is_invalid_caracter(caracter: char)->bool{
     match caracter{
-        c if c.is_alphanumeric()||is_comentery(c)||is_usefull_special_caracter(c)||c=='-'||c=='_'||c==';' => false,
+        c if c.is_alphanumeric()||is_comentery(c)||is_usefull_special_caracter(c)||c=='-'||c=='_'||c==';'||c=='=' => false,
         _=>true,
     }
 }
@@ -231,5 +232,5 @@ fn contains_invalid_caracter(ide: &String)->bool{
 }
 fn is_delimiter(c: char) -> bool {
     c.is_whitespace()
-        || matches!(c, '(' | ')' | '{' | '}' | '[' | ']' | ';' | ':' | '"' | '#'|',')
+        || matches!(c, '(' | ')' | '{' | '}' | '[' | ']' | ';' | ':' | '"' | '#'|','|';'|'=')
 }

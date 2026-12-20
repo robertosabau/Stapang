@@ -763,6 +763,7 @@ fn get_block_code(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &
 fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
+    let mut potentional_error=None;
     let name:String;
     let mut num:Box<value_source::ValueSource>=Box::new(value_source::ValueSource::Literal(value::Value { kind: value::ValueType::UInt(0) }));
     let instruction=token.kind.clone();
@@ -788,10 +789,16 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
         return Err(error);
         };
         //Checking if there is the number of the positions of the array
-        match get_position_array(token, tokens, index, &mut node_tokens,file.clone()){
-            Ok(pos) =>num=pos,
-            Err(error) => return Err(error),
-        }
+        potentional_error=match get_position_array(token, tokens, index, &mut node_tokens,file.clone()){
+            Ok(pos) =>{
+                num=pos;
+                None
+            },
+            Err(error) =>{ 
+                *index-=1;
+                Some(error)
+            },
+        };
         //Checking if there is the closing bracked
         if !check_if_is_token(tokens::TokenType::CBR,token,tokens,index,&mut node_tokens){
             let error=parser_error::ParserError{
@@ -820,27 +827,163 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &Vec<tokens::Token>
         };
         return Err(error);
     }
-    //Checking if the sentence is closed with a semicolon, the end of the sentence
-    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
-         let error=parser_error::ParserError{
+    //Checking if there is another token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
             file,
         };
         return Err(error);
     }
+    //Checking which token is
+    match token.kind{
+        //Case is end of line
+        tokens::TokenType::EOL=>{
+            match potentional_error{
+                Some(error)=>return Err(error),
+                None=>{},
+            }
+        },
+        //Case is an equal
+        tokens::TokenType::Asign=>{
+            match instruction{
+                tokens::TokenType::Var=>{
+                    //Checking if there is an value to push
+                    if !there_is_a_value(token, tokens, index, &mut node_tokens){
+                        let error=parser_error::ParserError{
+                            kind: parser_error::ErrorType::ValueExcepted,
+                            line:token.line,
+                            file,
+                        };
+                        return Err(error);
+                    }
+                    //Match to know which value we have
+                    let source=match get_value_source(token, tokens, index, &mut node_tokens,file.clone()){
+                        Ok(source) =>source,
+                        Err(err) => return Err(err),
+                    };
+                    //Checking if the sentence is closed with a semicolon, the end of the sentence
+                    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+                        let error=parser_error::ParserError{
+                            kind: parser_error::ErrorType::SemiColonExpected ,
+                            line: token.line,
+                            file,
+                        };
+                        return Err(error);
+                    }
+                    return Ok(node::Node{kind:node::NodeType::VarNode { name:name,kind:kind,asing_value:Some(source) },tokens:node_tokens});
+                },
+                tokens::TokenType::Arr=>{
+                    let mut values=Vec::new();
+                    //Checking if there is another token and this token is an open curvy bracket
+                    if !check_if_is_token(tokens::TokenType::OCB, token, tokens, index, &mut node_tokens){
+                        let error=parser_error::ParserError{
+                            kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
+                            line: token.line,
+                            file,
+                        };
+                        return Err(error);
+                    }
+                    //Checking if there is another token
+                    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+                        let error=parser_error::ParserError{
+                            kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
+                            line: token.line,
+                            file,
+                        };
+                        return Err(error);
+                    }
+                    while token.kind!=tokens::TokenType::CCB{
+                        match get_value_source(token,tokens,index,&mut node_tokens,file.clone()){
+                            Ok(value)=>values.push(value),
+                            Err(err) =>return Err(err),
+                        }
+                        //Checking if there is a token
+                        if !there_is_a_token(token, tokens, index, &mut node_tokens){
+                            let error=parser_error::ParserError{
+                                kind: parser_error::ErrorType::CloseParenthesisExpected,
+                                line: token.line,
+                                file,
+                            };
+                            return Err(error);
+                        }
+                        match token.kind{
+                            tokens::TokenType::COM=>{
+                                //Checking if there is another token
+                                if !there_is_a_token(token, tokens, index, &mut node_tokens){
+                                let error=parser_error::ParserError{
+                                    kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
+                                    line: token.line,
+                                    file,
+                                };
+                                return Err(error);
+                                }
+                            }
+                            tokens::TokenType::CCB=>continue,
+                            _=>{
+                                let error=parser_error::ParserError{
+                                    kind: parser_error::ErrorType::CommaExpected,
+                                    line: token.line,
+                                    file,
+                                };
+                                return Err(error);
+                            },
+                        }
+                    }
+                    //Checking if there is a close curvy bracket
+                    if token.kind!=tokens::TokenType::CCB{
+                        let error=parser_error::ParserError{
+                            kind: parser_error::ErrorType::CloseCurvyBrackedExpected ,
+                            line: token.line,
+                            file,
+                        };
+                        return Err(error);
+                    }
+                    //Checking if the sentence is closed with a semicolon, the end of the sentence
+                    if !check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+                        let error=parser_error::ParserError{
+                            kind: parser_error::ErrorType::SemiColonExpected ,
+                            line: token.line,
+                            file,
+                        };
+                        return Err(error);
+                    }
+                    if let None=potentional_error{
+                        return Ok(node::Node{kind:node::NodeType::ArrNode { name, positions: PositionsPair { declared_position: Some(num), asigned_position: Some(values.len()) }, kind, asign_value: Some(values) },tokens:node_tokens});
+                    }
+                    return Ok(node::Node{kind:node::NodeType::ArrNode { name, positions: PositionsPair { declared_position: None, asigned_position: Some(values.len()) }, kind, asign_value: Some(values) },tokens:node_tokens});
+                },
+                _=>{
+                    let error=parser_error::ParserError{
+                        kind: parser_error::ErrorType::KeyWorldExpected ,
+                        line: token.line,
+                        file,
+                    };
+                    return Err(error);
+                }
+            }
+
+        }
+        //Other token
+        _=>return Err(parser_error::ParserError{
+            kind: parser_error::ErrorType::SemiColonExpected ,
+            line: token.line,
+            file,
+        }),
+    }
     node_tokens.push(tokens[*index].clone());
     *token = tokens[*index].clone();
     node=match instruction{
         tokens::TokenType::Arr=>{
             node::Node{
-            kind:node::NodeType::ArrNode { name:name, positions:num,kind:kind },
+            kind:node::NodeType::ArrNode { name:name, positions:PositionsPair { declared_position: Some(num), asigned_position: None },kind:kind,asign_value:None },
             tokens:node_tokens
         }
         },
         tokens::TokenType::Var=>{
         node::Node{
-        kind:node::NodeType::VarNode { name:name,kind:kind },
+        kind:node::NodeType::VarNode { name:name,kind:kind,asing_value:None },
         tokens:node_tokens
             }
         },
@@ -1116,4 +1259,9 @@ fn is_include(token: &mut tokens::Token,tokens: &Vec<tokens::Token>,index: &mut 
     }
     node=node::Node{kind:node::NodeType::IncludeNode { file },tokens:node_tokens};
     Ok(node)
+}
+#[derive(PartialEq,Clone,Debug)]
+pub struct PositionsPair{
+    pub declared_position:Option<Box<value_source::ValueSource>>,
+    pub asigned_position:Option<usize>,
 }

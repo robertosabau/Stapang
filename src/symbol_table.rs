@@ -115,6 +115,20 @@ impl SymbolTable{
         self.arrays.insert(name, array);
         Ok(true)
     }
+    //Set an array all his values
+    pub fn set_array(&mut self, name:String,values:Vec<value::Value>)->Result<bool,evaluator_error::ErrorType>{
+        let array=match self.arrays.get_mut(&name){
+            Some(array) => array,
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+        };
+        for i in 0..values.len(){
+            match array.set_value(values[i].clone(),i){
+                Ok(_) => continue,
+                Err(err) => return Err(err),
+            }
+        }
+        Ok(true)
+    }
     //Added array in symbol table
     pub fn add_existent_array(&mut self,name:String,arr:array::Array)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){

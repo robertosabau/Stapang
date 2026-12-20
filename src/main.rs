@@ -203,6 +203,9 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::InvalidReturnValue => {
             eprintln!("Runtime Error: Invalid return value in line {} in file {}",error.line,error.file)
         }
+        evaluator_error::ErrorType::InitializedArrayWithLenghtExpected { number } =>{
+            eprintln!("Runtime Error: An array initializer of lenght {} was expected in line {} in file {}",number,error.line,error.file)
+        }
     }
     eprint!("\x1b[0m");
 }
