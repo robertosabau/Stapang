@@ -93,6 +93,7 @@ fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize
         ';'=>tokens::TokenType::EOL,
         ':'=>tokens::TokenType::COL,
         ','=>tokens::TokenType::COM,
+        '\u{037E}'=>tokens::TokenType::EOL, //Greek Question Mark
         _=>return false,
     };
     let token = tokens::Token {
@@ -210,7 +211,7 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
 }
 fn is_invalid_caracter(caracter: char)->bool{
     match caracter{
-        c if c.is_alphanumeric()||is_comentery(c)||is_usefull_special_caracter(c)||c=='-'||c=='_' => false,
+        c if c.is_alphanumeric()||is_comentery(c)||is_usefull_special_caracter(c)||c=='-'||c=='_'||c==';' => false,
         _=>true,
     }
 }
