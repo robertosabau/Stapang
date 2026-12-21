@@ -4,7 +4,7 @@ pub struct Token{
     pub line: usize,
     pub value: String,
 }
-#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord,Copy)]
 pub enum TokenType{
     //Keyworlds instructions
     Pop, //Take out first element of the Stack
@@ -66,7 +66,7 @@ pub enum TokenType{
     Asign, //Equal
     EOL, // End of Line
 }
-#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord,Copy)]
 pub enum NumberType{
     Uint,
     Int,
