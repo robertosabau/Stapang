@@ -93,6 +93,7 @@ fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize
         ';'=>tokens::TokenType::EOL,
         ':'=>tokens::TokenType::COL,
         ','=>tokens::TokenType::COM,
+        '.'=>tokens::TokenType::DOT,
         '\u{037E}'=>tokens::TokenType::EOL, //Greek Question Mark
         '='=>tokens::TokenType::Asign,
         _=>return false,
@@ -220,7 +221,7 @@ fn is_usefull_special_caracter(caracter: char)->bool{
     return caracter=='('||caracter==')'||caracter=='{'
     ||caracter=='}'||caracter=='['||caracter==']'||caracter==';'
     ||caracter==' '||caracter=='\n'||caracter=='\r'
-    ||caracter=='\t'||caracter=='\"'||caracter==':'||caracter==','
+    ||caracter=='\t'||caracter=='\"'||caracter==':'||caracter==','||caracter=='.'
 }
 fn contains_invalid_caracter(ide: &String)->bool{
     for c in ide.chars(){
@@ -232,5 +233,5 @@ fn contains_invalid_caracter(ide: &String)->bool{
 }
 fn is_delimiter(c: char) -> bool {
     c.is_whitespace()
-        || matches!(c, '(' | ')' | '{' | '}' | '[' | ']' | ';' | ':' | '"' | '#'|','|';'|'=')
+        || matches!(c, '(' | ')' | '{' | '}' | '[' | ']' | ';' | ':' | '"' | '#'|','|';'|'='|'.')
 }

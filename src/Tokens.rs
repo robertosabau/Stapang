@@ -62,6 +62,7 @@ pub enum TokenType{
     CBR, //Close Bracket
     COL, //Colon
     COM, //Comma
+    DOT, //Dot
     NEL, //Newline
     Asign, //Equal
     EOL, // End of Line

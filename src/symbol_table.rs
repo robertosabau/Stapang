@@ -1,10 +1,12 @@
-use crate::{variable,array,symbols,value,evaluator_error,value_source,evaluator,parameter,node};
+use crate::{array, evaluator, evaluator_error, functions, node, parameter, value, value_source, variable};
 use std::{collections::HashMap};
 //Struct for symbol table
 pub struct SymbolTable{
     variables: HashMap<String, variable::Variable>,
+    variable_functions:HashMap<String,functions::Function>,
     arrays: HashMap<String,array::Array>,
-    symbols: HashMap<String,symbols::Symbols>,
+    array_functions:HashMap<String,functions::Function>,
+    functions: HashMap<String,functions::Function>,
     stack: Vec<value::Value>,
 }
 //Functions for the symbol table
@@ -13,19 +15,19 @@ impl SymbolTable{
         Self {
             variables: HashMap::new(),
             arrays: HashMap::new(),
-            symbols: HashMap::new(),
+            functions: HashMap::new(),
             stack: Vec::new(),
             }
     }
 
     //Function to set symbols
-    pub fn set_symbols(&mut self, symbols:HashMap<String,symbols::Symbols>){
-        self.symbols=symbols;
+    pub fn set_functions(&mut self, symbols:HashMap<String,functions::Function>){
+        self.functions=symbols;
     }
 
     //Function to return the symbols
-    pub fn get_symbols(&self,)->HashMap<String,symbols::Symbols>{
-        self.symbols.clone()
+    pub fn get_functions(&self,)->HashMap<String,functions::Function>{
+        self.functions.clone()
     }
 
     //Function to pop a value from the stack
@@ -48,7 +50,11 @@ impl SymbolTable{
     }
     //Checks if the identifier is used for arrays or variable
     pub fn cointais_identifier(&self,ide:&String)->bool{
-        return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.symbols.contains_key(ide);
+        return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.functions.contains_key(ide);
+    }
+    //Checks if is a variable
+    pub fn is_variable(&self,ide:&String)->bool{
+        self.variables.contains_key(ide)
     }
     //Added variable in symbol table
     pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
@@ -93,6 +99,11 @@ impl SymbolTable{
             return Err(evaluator_error::ErrorType::InvalidValue)
         }
         Ok(true)
+    }
+    //Function to get function to variable if it exits
+    pub fn get_variable_function(&mut self,function:&String)->Option<functions::Function>{
+        let funtion=self.variable_functions.get(function);
+        return funtion.cloned();
     }
 
     //Checking if the array exists
@@ -168,28 +179,34 @@ impl SymbolTable{
             Err(err) => return Err(err),
         }
     }
+    //Function to get function to array if it exits
+    pub fn get_array_function(&mut self,function:&String)->Option<functions::Function>{
+        let funtion=self.array_functions.get(function);
+        return funtion.cloned();
+    }
+
     //Add a function
-    pub fn add_function(&mut self,name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
-        if self.symbols.contains_key(&name){
+    pub fn add_function(&mut self,name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
+        if self.functions.contains_key(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
-        self.symbols.insert(name,symbols::Symbols::Function {parameters, return_value,actions });
+        self.functions.insert(name,functions::Function {parameters, return_value,actions });
         Ok(true)
     }
     //Check if is a function
-    fn is_function(&self,ide:&String)->bool{
-        if self.symbols.contains_key(ide){
-            let symbol=self.symbols.get(ide).unwrap();
-            return matches!(*symbol, symbols::Symbols::Function { .. });
+    pub fn is_function(&self,ide:&String)->bool{
+        if self.functions.contains_key(ide){
+            let symbol=self.functions.get(ide).unwrap();
+            return matches!(*symbol, functions::Function { .. });
         }
         false
     }
     //Get a function
-    pub fn get_function(&self,ide:&String)->Option<symbols::Symbols>{
+    pub fn get_function(&self,ide:&String)->Option<functions::Function>{
         if !self.is_function(ide){
             return None;
         }
-        let function=self.symbols.get(ide).unwrap();
+        let function=self.functions.get(ide).unwrap();
         return Some(function.clone());
     }
 

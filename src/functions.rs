@@ -1,8 +1,11 @@
 use crate::parameter;
 use crate::node;
+
 #[derive(PartialEq,Clone,Debug)]
-pub enum Symbols{
-    Function{parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:FunctionReturnType}
+pub struct Function{
+    pub parameters:Vec<parameter::Parameter>,
+    pub actions:Vec<node::Node>,
+    pub return_value:FunctionReturnType
 }
 #[derive(PartialEq,Clone,Debug)]
 pub enum FunctionReturnType{

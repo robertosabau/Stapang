@@ -586,3 +586,30 @@ Example:
 include ; #This triggers the error
 
 ```
+## 0x0028 — Array Initializer of Lenght X Expected
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when you declare an array of X positions but you inicializated as an array of a diferent lenght array
+Example:
+
+```stapang
+arr x[4]:int={2}; #This triggers the error
+
+```
+## 0x0029 — Function Expected
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when you put a not function in the do instruction
+Example:
+
+```stapang
+var x:int=3;
+do x(); #This triggers the error
+
+```

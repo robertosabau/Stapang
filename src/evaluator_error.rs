@@ -23,5 +23,7 @@ pub enum ErrorType{
     SymbolNotDefined{name:String},
     InvalidArgument,
     InvalidReturnValue,
-    InitializedArrayWithLenghtExpected{number:usize}
+    InitializedArrayWithLenghtExpected{number:usize},
+    FunctionExpected,
+    DoesNotImplement{origin:String,function:String},
 }

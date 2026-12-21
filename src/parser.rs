@@ -1,5 +1,5 @@
+use crate::functions;
 use crate::parameter;
-use crate::symbols;
 use crate::tokens;
 use crate::node;
 use crate::parser_error;
@@ -432,7 +432,7 @@ fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut us
     let node: node::Node;
     let nodes:Vec<node::Node>;
     let name:String;
-    let kind:symbols::FunctionReturnType;
+    let kind:functions::FunctionReturnType;
     let mut parameters:Vec<parameter::Parameter>=Vec::new();
     //Checking if there is an identifier
     if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
@@ -519,7 +519,7 @@ fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut us
     match token.kind{
         tokens::TokenType::OCB=>{
             //Returning value is none
-            kind=symbols::FunctionReturnType::None;
+            kind=functions::FunctionReturnType::None;
         },
         tokens::TokenType::COL=>{
             let mut type_kind=variable::VariableType::Any;
@@ -532,12 +532,12 @@ fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut us
                 return Err(error);
             }
             match type_kind{
-                variable::VariableType::Text => kind=symbols::FunctionReturnType::String,
-                variable::VariableType::Float => kind=symbols::FunctionReturnType::Float,
-                variable::VariableType::Boolean => kind=symbols::FunctionReturnType::Bool,
-                variable::VariableType::Int => kind=symbols::FunctionReturnType::Int,
-                variable::VariableType::UInt => kind=symbols::FunctionReturnType::Uint,
-                variable::VariableType::Any => kind=symbols::FunctionReturnType::Any,
+                variable::VariableType::Text => kind=functions::FunctionReturnType::String,
+                variable::VariableType::Float => kind=functions::FunctionReturnType::Float,
+                variable::VariableType::Boolean => kind=functions::FunctionReturnType::Bool,
+                variable::VariableType::Int => kind=functions::FunctionReturnType::Int,
+                variable::VariableType::UInt => kind=functions::FunctionReturnType::Uint,
+                variable::VariableType::Any => kind=functions::FunctionReturnType::Any,
             }
             //Checking if their is an open curvy bracked to start the secuence of sentences of the while
             if !check_if_is_token(tokens::TokenType::OCB,token, tokens, index, &mut node_tokens){
@@ -954,6 +954,26 @@ fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,fil
         return Err(error);
     };
     let name=token.value.clone();
+    let mut sublevels: Vec<String> = Vec::new();
+    while there_is_a_token(token, tokens, index, &mut node_tokens)&& token.kind == tokens::TokenType::DOT{
+    if !there_is_a_token(token, tokens, index, &mut node_tokens) {
+        return Err(parser_error::ParserError {
+            kind: parser_error::ErrorType::IdentifierExpected,
+            line: token.line,
+            file,
+        });
+    }
+
+    if token.kind != tokens::TokenType::Ide {
+        return Err(parser_error::ParserError {
+            kind: parser_error::ErrorType::IdentifierExpected,
+            line: token.line,
+            file,
+        });
+    }
+
+    sublevels.push(token.value.clone());
+}
     //Checking if there is a open parenthesis
     if !check_if_is_token(tokens::TokenType::OPA, token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
@@ -1026,7 +1046,7 @@ fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,fil
         };
         return Err(error);
     }
-    node=node::Node{kind: node::NodeType::DoNode { name, arguments: parameters },tokens:node_tokens};
+    node=node::Node{kind: node::NodeType::DoNode { name,sublevels, arguments: parameters },tokens:node_tokens};
     Ok(node)
 }
 //Function to get the value source

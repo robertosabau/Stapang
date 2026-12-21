@@ -1,4 +1,4 @@
-use crate::{calculator, evaluator_error, node, parameter, symbols, value::{self}, value_source::{self, ValueSource}, variable,symbol_table::{SymbolTable},error};
+use crate::{calculator, error, evaluator_error, functions, node, parameter, symbol_table::SymbolTable, value::{self}, value_source::{self, ValueSource}, variable};
 use std::io;
 
 //Function to start the evaluation
@@ -285,8 +285,8 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                     },
                 }
             },
-            node::NodeType::DoNode { name, arguments } =>{
-                match do_traitment(symbols, &name, arguments,node.tokens[0].line,file.clone()){
+            node::NodeType::DoNode { name,sublevels, arguments } =>{
+                match do_traitment(symbols, &name, arguments,node.tokens[0].line,file.clone(),&sublevels){
                     Ok(_) => {},
                     Err(err) => return Err(err),
                 }
@@ -842,7 +842,7 @@ fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::Valu
         }
 }
 
-fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize,file:String)->Result<bool,evaluator_error::EvaluatorError>{
+fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize,file:String,sublevels:&Vec<String>)->Result<bool,evaluator_error::EvaluatorError>{
     let mut local_symbols=SymbolTable::new();
     let actions_to_do;
     let parameters_expected;
@@ -851,24 +851,19 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
     if !symbols.cointais_identifier(name){
         return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file});
     }
-    //Case is a function
-    match symbols.get_function(name){
-        Some(function) =>{
-            match function {
-                symbols::Symbols::Function { parameters, actions, return_value } => {
-                    parameters_expected=parameters;
-                    actions_to_do=actions;
-                    type_return=return_value;
-                }
-            }
-        },
-        None =>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file}),
-    }
+    //Getting the function to execute
+    let function=resolve_function(symbols, name, sublevels, line, file.clone())?;
+
+    //Set values
+    actions_to_do=function.actions;
+    parameters_expected=function.parameters;
+    type_return=function.return_value;
+    
     //checking if parameters are not okey
     if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected){
         return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line,file});
     }
-    local_symbols.set_symbols(symbols.get_symbols());
+    local_symbols.set_functions(symbols.get_functions());
     //Execute all the actions of the function
     let value=match evaluate_nodes(actions_to_do, &mut local_symbols,file.clone()){
         Ok(Some(val)) => val,
@@ -878,17 +873,17 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
 
     //Checking if the return value is okey
     match (&value.kind,type_return){
-        (value::ValueType::Text(_), symbols::FunctionReturnType::String)|
-        (value::ValueType::Text(_), symbols::FunctionReturnType::Any) |
-        (value::ValueType::UInt(_), symbols::FunctionReturnType::Uint) |
-        (value::ValueType::UInt(_), symbols::FunctionReturnType::Any) |
-        (value::ValueType::Int(_), symbols::FunctionReturnType::Int)|
-        (value::ValueType::Int(_), symbols::FunctionReturnType::Any)|
-        (value::ValueType::Float(_), symbols::FunctionReturnType::Float)|
-        (value::ValueType::Float(_), symbols::FunctionReturnType::Any)|
-        (value::ValueType::Boolean(_), symbols::FunctionReturnType::Bool)|
-        (value::ValueType::Boolean(_), symbols::FunctionReturnType::Any) => symbols.push_stack(value),
-        (value::ValueType::Null, symbols::FunctionReturnType::None) => {},
+        (value::ValueType::Text(_), functions::FunctionReturnType::String)|
+        (value::ValueType::Text(_), functions::FunctionReturnType::Any) |
+        (value::ValueType::UInt(_), functions::FunctionReturnType::Uint) |
+        (value::ValueType::UInt(_), functions::FunctionReturnType::Any) |
+        (value::ValueType::Int(_), functions::FunctionReturnType::Int)|
+        (value::ValueType::Int(_), functions::FunctionReturnType::Any)|
+        (value::ValueType::Float(_), functions::FunctionReturnType::Float)|
+        (value::ValueType::Float(_), functions::FunctionReturnType::Any)|
+        (value::ValueType::Boolean(_), functions::FunctionReturnType::Bool)|
+        (value::ValueType::Boolean(_), functions::FunctionReturnType::Any) => symbols.push_stack(value),
+        (value::ValueType::Null, functions::FunctionReturnType::None) => {},
         _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidReturnValue,line,file}),
     }
     Ok(true)
@@ -968,6 +963,39 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
         }
     }
     true
+}
+//Function to get the function to execute
+fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>,line:usize,file:String)->Result<functions::Function, evaluator_error::EvaluatorError>{
+    //Checking if contains the symbol
+    if !symbols.cointais_identifier(name){
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file});
+    }
+    //Check if is an variable
+    if symbols.is_variable(name){
+        //Check if it does not have a sublevel
+        if sublevels.is_empty(){
+            return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
+        }
+        //How it does not implements nothing for now in variable we throw an error
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
+    }
+    //Check if is a array
+    if symbols.contains_array(name){
+        //Check if it does not have a sublevel
+        if sublevels.is_empty(){
+            return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
+        }
+    }
+    //Check if is a function
+    if symbols.is_function(name){
+        //Check if it have a sublevel
+        if !sublevels.is_empty(){
+            return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: name.clone(), function: sublevels[0].clone() },line,file});
+        }
+        //Getting the function
+        return Ok(symbols.get_function(name).unwrap());
+    }
+    return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
 }
 
 fn increment_decrement_tractment(symbols:&mut SymbolTable,ide:Option<value_source::Identifier>,instruction:node::NodeType)->Result<bool,evaluator_error::ErrorType>{

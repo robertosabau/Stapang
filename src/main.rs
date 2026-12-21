@@ -18,10 +18,10 @@ mod evaluator_error;
 mod array;
 mod calculator;
 mod value_source;
-mod symbols;
 mod parameter;
 mod symbol_table;
 mod error;
+mod functions;
 fn main() {
     //Obtaining args
     let args: Vec<String> = env::args().collect();
@@ -205,6 +205,12 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         }
         evaluator_error::ErrorType::InitializedArrayWithLenghtExpected { number } =>{
             eprintln!("Runtime Error: An array initializer of lenght {} was expected in line {} in file {}",number,error.line,error.file)
+        }
+        evaluator_error::ErrorType::FunctionExpected => {
+            eprintln!("Runtime Error: Function expected in line {} in file {}",error.line,error.file)
+        }
+        evaluator_error::ErrorType::DoesNotImplement { origin, function } =>{
+            eprintln!("Runtime Error: {} does not implement {} in line {} in file {}",origin,function,error.line,error.file)
         }
     }
     eprint!("\x1b[0m");

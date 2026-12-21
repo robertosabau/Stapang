@@ -1,10 +1,10 @@
+use crate::functions;
 use crate::parser;
 use crate::tokens;
 use crate::value;
 use crate::value_source;
 use crate::variable;
 use crate::parameter;
-use crate::symbols;
 use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]
@@ -25,9 +25,9 @@ pub enum NodeType{
     ArrNode {name: String,positions:parser::PositionsPair,kind:variable::VariableType,asign_value:Option<Vec<value_source::ValueSource>>},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
-    FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:symbols::FunctionReturnType},
+    FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType},
     ReturnNode{value:value::ReturnValue}, //Node for return instruction
-    DoNode{name: String,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
+    DoNode{name: String,sublevels: Vec<String>,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
     IncrementNode{ide:Option<value_source::Identifier>}, //Node for instruction increment
     DecrementNode{ide:Option<value_source::Identifier>}, //Node for instruction decrement
     IncludeNode{file:String},
