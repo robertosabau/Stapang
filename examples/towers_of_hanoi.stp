@@ -1,0 +1,21 @@
+# In this example, we are going to create a Hanoi function and execute it with n = 3.
+
+function hanoi ( var n : int , var origen : str , var auxiliar : str , var destino : str ) {
+    # Check if the value is 1
+    push n; push 1; equal;
+    if {
+        # Print the message that we move from origin to destination
+        push "Move disc 1 from "; push origen; add; push " to "; add; push destino; add; println;
+        return;
+    }
+    # Variable to store n - 1
+    var soporte:int=n; push soporte; push 1; sub; pop soporte;
+    # Recursive call
+    do hanoi(soporte,origen,destino,auxiliar);
+    # Print the movement
+    push "Move disc "; push n; parse str; add; push " from "; add; push origen; add; push " to "; add; push destino; add; println;
+    # Recursive call
+    do hanoi(soporte,auxiliar,origen,destino);
+}
+
+do hanoi(3,"A","B","C"); # This line initializes the program

@@ -5,29 +5,21 @@
 var num : int;
 
 # Reading the number
-push "Enter a number: ";
-print;
-read int;
-copy num;
+push "Enter a number: "; print;
+read int; copy num;
 
 # Checking if the number is greater than 0 (number>0)
-push 0;
-greater;
+push 0; greater;
 if {
-    push "The number is positive";
-    print;
+    push "The number is positive"; print;
 }
-else{
+else {
     # Checking if the number is less than 0 (number<0)
-    push num;
-    push 0;
-    less;
+    push num; push 0; less;
     if{
-        push "The number is negative";
-        print;
+        push "The number is negative"; print;
     }
     else{
-        push "The number is 0";
-        print;
+        push "The number is 0"; print;
     }
 }

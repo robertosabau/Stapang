@@ -1,21 +1,11 @@
 # In this example, we are going to initialize an array with 
 # five values and use a loop to print all of them.
 
-# Array declaration
-arr numbers[5] : int;
+# Array declaration and initializated
+arr numbers[5] : int={0,-53,10,20,4};
 
-# Declaration of a variable to store the array index
-var index: uint;
-
-# Array initialization {0,-53,10,20,4}
-push 0; pop numbers[0];
-push -53; pop numbers[1];
-push 10; pop numbers[2];
-push 20; pop numbers[3];
-push 4; pop numbers[4];
-
-# Initialize the index
-push 0u; pop index;
+# Declaration of a variable to store the array index and initializated
+var index: uint=0u;
 
 push true; # Push true to enter the first iteration
 while {
@@ -23,12 +13,7 @@ while {
     push numbers[index];
     println;
     # Incrementing the index
-    push 1u;
-    push index;
-    add;
-    pop index;
+    increment index;
     # Checking if the index is less than or equal to 4
-    push index;
-    push 4u;
-    lessEqual;
+    push index; push 4u; lessEqual;
 }

@@ -7,26 +7,15 @@ var num2 : int;
 var temp : int;
 
 # Reading the first number
-push "Enter a number: ";
-print;
-read int;
-pop num1;
+push "Enter a number: "; print;
+read int; pop num1;
 
 # Reading the second number
-push "Enter another number: ";
-print;
-read int;
-pop num2;
+push "Enter another number: "; print;
+read int; pop num2;
 
 # Printing the initial values
-push num1;
-push "num1 = ";
-print;
-println;
-push num2;
-push "num2 = ";
-print;
-println;
+do print_values(num1,num2);
 
 # Swapping the values
 push num1;
@@ -37,11 +26,11 @@ push temp;
 pop num2;
 
 # Printing the resulting values
-push num1;
-push "num1 = ";
-print;
-println;
-push num2;
-push "num2 = ";
-print;
-println;
+do print_values(num1,num2);
+
+
+# Function to print the two numbers
+function print_values(var num1:int,var num2:int){
+    push "num1 = "; push num1; parse str; add; println; # This prints num 1
+    push "num2 = "; push num2; parse str; add; println; # This prints num 2
+}

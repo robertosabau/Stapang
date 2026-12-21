@@ -240,6 +240,15 @@ fn is_if(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,file
     if *index + 1 < tokens.len()&& tokens[*index + 1].kind == tokens::TokenType::Else{
         //Added 1 to index to fix an error
         *index+=1;
+        //Checking if there is a token
+        if !there_is_a_token(token, tokens, index, &mut node_tokens){
+        let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
+                line: token.line,
+                file,
+            };
+            return Err(error);
+        }
         alternative_node=match get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
             Ok(list) => list,
             Err(err) => return Err(err),
