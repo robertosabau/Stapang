@@ -3,9 +3,7 @@ use std::{collections::HashMap};
 //Struct for symbol table
 pub struct SymbolTable{
     variables: HashMap<String, variable::Variable>,
-    variable_functions:HashMap<String,functions::Function>,
     arrays: HashMap<String,array::Array>,
-    array_functions:HashMap<String,functions::Function>,
     functions: HashMap<String,functions::Function>,
     stack: Vec<value::Value>,
 }
@@ -100,11 +98,6 @@ impl SymbolTable{
         }
         Ok(true)
     }
-    //Function to get function to variable if it exits
-    pub fn get_variable_function(&mut self,function:&String)->Option<functions::Function>{
-        let funtion=self.variable_functions.get(function);
-        return funtion.cloned();
-    }
 
     //Checking if the array exists
     pub fn contains_array(&self,arr:&String)->bool{
@@ -178,11 +171,6 @@ impl SymbolTable{
             Ok(_) => Ok(true),
             Err(err) => return Err(err),
         }
-    }
-    //Function to get function to array if it exits
-    pub fn get_array_function(&mut self,function:&String)->Option<functions::Function>{
-        let funtion=self.array_functions.get(function);
-        return funtion.cloned();
     }
 
     //Add a function

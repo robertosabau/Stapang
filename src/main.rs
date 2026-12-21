@@ -22,6 +22,7 @@ mod parameter;
 mod symbol_table;
 mod error;
 mod functions;
+mod internal_functions;
 fn main() {
     //Obtaining args
     let args: Vec<String> = env::args().collect();

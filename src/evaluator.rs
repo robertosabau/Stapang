@@ -1,4 +1,4 @@
-use crate::{calculator, error, evaluator_error, functions, node, parameter, symbol_table::SymbolTable, value::{self}, value_source::{self, ValueSource}, variable};
+use crate::{calculator, error, evaluator_error, functions, internal_functions, node, parameter, symbol_table::SymbolTable, tokens, value::{self}, value_source::{self, ValueSource}, variable};
 use std::io;
 
 //Function to start the evaluation
@@ -305,6 +305,19 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                 }
             }
             node::NodeType::IncludeNode { .. } => continue,
+            node::NodeType::LenNode { ide } =>{
+                match len_tractement(symbols, &ide){
+                    Ok(_) => {},
+                    Err(err) => {
+                        let err=evaluator_error::EvaluatorError{
+                            kind:err,
+                            line:node.tokens[0].line,
+                            file,
+                        };
+                        return Err(err);
+                    },
+                }
+            },
         }
     }
     Ok(None)
@@ -854,6 +867,21 @@ fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source
     //Getting the function to execute
     let function=resolve_function(symbols, name, sublevels, line, file.clone())?;
 
+    //Checking if the name is a variable
+    if symbols.is_variable(name){
+        let _=local_symbols.add_existent_variable(name.clone(), match symbols.get_variable(name){
+            Ok(var) => var,
+            Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file}),
+        });
+    }
+    //Checking if the name is a array
+    if symbols.contains_array(name){
+        let _=local_symbols.add_existent_array(name.clone(), match symbols.get_array(name){
+            Ok(arr) => arr,
+            Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file}),
+        });
+    }
+
     //Set values
     actions_to_do=function.actions;
     parameters_expected=function.parameters;
@@ -966,6 +994,8 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
 }
 //Function to get the function to execute
 fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>,line:usize,file:String)->Result<functions::Function, evaluator_error::EvaluatorError>{
+    let mut token:Vec<tokens::Token>=Vec::new();
+    token.push(tokens::Token{kind:tokens::TokenType::Var,line:line,value:String::from("")});
     //Checking if contains the symbol
     if !symbols.cointais_identifier(name){
         return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file});
@@ -976,14 +1006,32 @@ fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>
         if sublevels.is_empty(){
             return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
         }
-        //How it does not implements nothing for now in variable we throw an error
-        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
+        let func=match sublevels[0].as_str(){
+            "len"=>internal_functions::fuction_len(name,token),
+            _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: name.clone(), function: sublevels[0].clone() },line,file}),
+        };
+        if sublevels.len()==1{
+            return Ok(func);
+        }
+        else{
+            return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: sublevels[0].clone(), function: sublevels[1].clone() },line,file})
+        }
     }
     //Check if is a array
     if symbols.contains_array(name){
         //Check if it does not have a sublevel
         if sublevels.is_empty(){
             return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
+        }
+        let func=match sublevels[0].as_str(){
+            "len"=>internal_functions::fuction_len(name,token),
+            _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: name.clone(), function: sublevels[0].clone() },line,file}),
+        };
+        if sublevels.len()==1{
+            return Ok(func);
+        }
+        else{
+            return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: sublevels[0].clone(), function: sublevels[1].clone() },line,file})
         }
     }
     //Check if is a function
@@ -1087,4 +1135,27 @@ fn increment_decrement_tractment(symbols:&mut SymbolTable,ide:Option<value_sourc
         None => symbols.push_stack(value),
     }
     Ok(true)
+}
+fn len_tractement(symbols:&mut SymbolTable,name:&String)->Result<bool,evaluator_error::ErrorType>{
+    if !symbols.cointais_identifier(name){
+        return Err(evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() });
+    }
+    //Case is array
+    if symbols.contains_array(name){
+        let array=symbols.get_array(name)?;
+        symbols.push_stack(value::Value::set_as_uint(array.positions));
+        return Ok(true);
+    }
+    //Case is variable
+    if symbols.is_variable(name){
+        let var= symbols.get_variable_value(name)?;
+        match var.kind{
+            value::ValueType::Text(value) => symbols.push_stack(value::Value::set_as_uint(value.chars().count())),
+            _=>return Err(evaluator_error::ErrorType::DoesNotImplement { origin: name.clone(), function: String::from("len") }),
+        }
+    }
+    Err(evaluator_error::ErrorType::DoesNotImplement {
+    origin: name.clone(),
+    function: String::from("len"),
+    })
 }

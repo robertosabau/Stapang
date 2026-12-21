@@ -973,9 +973,9 @@ fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,fil
     }
 
     sublevels.push(token.value.clone());
-}
+    }
     //Checking if there is a open parenthesis
-    if !check_if_is_token(tokens::TokenType::OPA, token, tokens, index, &mut node_tokens){
+    if token.kind != tokens::TokenType::OPA {
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenParenthesisExpected ,
             line: token.line,

@@ -18,5 +18,5 @@ impl Parameter{
 #[derive(PartialEq,Clone,Debug)]
 pub enum ParameterType{
     Variable,
-    Array
+    Array,
 }

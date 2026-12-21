@@ -4,7 +4,7 @@ use crate::variable;
 pub struct Array{
     pub kind: variable::VariableType,
     values: Vec<value::Value>,
-    positions:usize,
+    pub positions:usize,
 }
 impl Array {
     //Constructor of a Array
