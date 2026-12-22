@@ -1,8 +1,8 @@
+use std::collections::HashSet;
 use std::env;
 use std::fs;
-use std::time::Duration;
-use std::path::Path;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+use std::path::{Path, PathBuf};
 use crate::lexer_error::LexerError;
 use crate::parser_error::ParserError;
 mod tokens;
@@ -49,8 +49,10 @@ fn main() {
     } else {
         None
     };
+    //List of included files
+    let mut included_files: HashSet<PathBuf> = HashSet::new();
 
-    match execute_file(file_route,None){
+    match execute_file(file_route,None,&mut included_files){
         Ok(_) => {},
         Err(err) => {
             match err{
@@ -237,7 +239,22 @@ fn format_duration(duration:Duration)->String{
 }
 
 //Function to analize and reproduce all the code
-pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolTable>)->Result<bool,error::Error>{
+pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolTable>,included_files: &mut HashSet<PathBuf>)->Result<bool,error::Error>{
+    //Normalice the pathh
+    let canonical_path = match fs::canonicalize(file) {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("\x1b[31m\nError reading file '{}': {}\x1b[0m", file, error);
+            std::process::exit(1);
+        }
+    };
+
+    //Checking if we have included before this file
+    if !included_files.insert(canonical_path) {
+        eprintln!("\x1b[33mWarning: File '{}' has already been included, will not be included again.\x1b[0m",file);
+        return Ok(true);
+    }
+    
     //Getting the code 
     let code=match fs::read_to_string(file){
         Ok(text)=>text,
@@ -257,7 +274,7 @@ pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolT
         Err(err) =>return Err(error::Error::Parser { error: err }),
     };
     //Executing the nodes
-    match evaluator::evaluation(nodes,Path::new(file).file_name().unwrap().to_string_lossy().to_string(),given_symbol){
+    match evaluator::evaluation(nodes,Path::new(file).file_name().unwrap().to_string_lossy().to_string(),given_symbol,included_files){
         Ok(_) =>{}
         Err(problem) =>{
             match problem{

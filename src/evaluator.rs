@@ -1,8 +1,10 @@
 use crate::{calculator, error, evaluator_error, functions, internal_functions, node, parameter, symbol_table::SymbolTable, tokens, value::{self}, value_source::{self, ValueSource}, variable};
 use std::io;
+use std::collections::HashSet;
+use std::path::PathBuf;
 
 //Function to start the evaluation
-pub fn evaluation(nodes:Vec<node::Node>,file:String,given_symbols:Option<&mut SymbolTable>)->Result<bool,error::Error>{
+pub fn evaluation(nodes:Vec<node::Node>,file:String,given_symbols:Option<&mut SymbolTable>,included_files: &mut HashSet<PathBuf>)->Result<bool,error::Error>{
     //Struct for symbols and stack
     let mut symbols=match given_symbols
     {
@@ -19,7 +21,7 @@ pub fn evaluation(nodes:Vec<node::Node>,file:String,given_symbols:Option<&mut Sy
                 }
             }
             node::NodeType::IncludeNode { ref file }=>{
-                match crate::execute_file(file,Some(symbols)){
+                match crate::execute_file(file,Some(symbols),included_files){
                     Ok(_) =>{},
                     Err(error) => return Err(error),
                 }
