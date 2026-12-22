@@ -1,0 +1,11 @@
+# Check if println displays a newline without consuming the stack
+
+# Preconditions
+var x:int;
+push 3;
+
+println newline;
+
+pop x; 
+
+# Expected output: \n

@@ -1,0 +1,5 @@
+# Check if pushing a string places it on top of the stack
+push "Hello World";
+print;
+
+# Expected output: "Hello World"

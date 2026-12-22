@@ -1,0 +1,11 @@
+# Check if copying a value from the stack stores it in a variable
+
+# Preconditions
+var x:int;
+push 3;
+
+copy x;
+println;
+push x; print;
+
+# Expected output: 3 \n 3

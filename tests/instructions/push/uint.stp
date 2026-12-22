@@ -1,0 +1,5 @@
+# Check if pushing an unsing integer places it on top of the stack
+push 3u;
+print; 
+
+# Expected output: 3

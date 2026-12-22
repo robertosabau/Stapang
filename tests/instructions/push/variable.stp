@@ -1,0 +1,9 @@
+# Check if pushing a variable places its value on top of the stack
+
+# Preconditions
+var num:int=56;
+
+push num;
+print; 
+
+# Expected output: 56

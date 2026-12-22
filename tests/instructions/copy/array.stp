@@ -1,0 +1,11 @@
+# Check if copying a value from the stack stores it in an array position
+
+# Preconditions
+arr x[3]:int;
+push 6;
+
+copy x[1];
+println;
+push x[1]; print;
+
+# Expected output: 6 \n 6

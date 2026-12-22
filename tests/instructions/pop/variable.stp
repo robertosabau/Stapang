@@ -1,0 +1,10 @@
+# Check if popping a value from the stack stores it in a variable
+
+# Preconditions
+var x:int;
+push 3;
+
+pop x;
+push x; print;
+
+# Expected output: 3

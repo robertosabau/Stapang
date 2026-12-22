@@ -1,0 +1,9 @@
+# Check if pushing an array element places its value on top of the stack
+
+# Preconditions
+arr num[]:int={5,4,3};
+
+push num[2];
+print;
+
+# Expected output: 3

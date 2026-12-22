@@ -1,0 +1,12 @@
+# Check if println displays the top value of the stack followed by a newline and consumes it
+
+# Preconditions
+var x:int;
+push 3;
+
+println;
+
+pop x; 
+
+# Expected output: 3 \n
+# Expected error: Empty stack when executing pop x

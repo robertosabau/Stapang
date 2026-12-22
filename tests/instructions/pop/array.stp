@@ -1,0 +1,10 @@
+# Check if popping a value from the stack stores it in an array position
+
+# Preconditions
+arr x[3]:int;
+push 6;
+
+pop x[1];
+push x[1]; print;
+
+# Expected output: 6

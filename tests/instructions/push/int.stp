@@ -1,0 +1,5 @@
+# Check if pushing an integer places it on top of the stack
+push -53;
+print; 
+
+# Expected output: -53

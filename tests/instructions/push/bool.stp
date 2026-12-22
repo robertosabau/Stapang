@@ -1,0 +1,5 @@
+# Check if pushing a boolean places it on top of the stack
+push true;
+print; 
+
+# Expected output: true

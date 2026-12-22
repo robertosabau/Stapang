@@ -1,0 +1,12 @@
+# Check if print shows the top value of the stack and consumes it
+
+# Preconditions
+var x:int;
+push 3;
+
+print;
+
+pop x; 
+
+# Expected output: 3
+# Expected error: Empty stack when executing pop x
