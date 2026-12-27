@@ -569,6 +569,7 @@ fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut us
 }
 fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<parameter::Parameter,parser_error::ErrorType>{
     let name:String;
+    let mut constant=false;
     let mut kind=variable::VariableType::Any;
     //Checking which type of parameter is
     let style= match token.kind{
@@ -576,9 +577,25 @@ fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut 
         tokens::TokenType::Arr=>parameter::ParameterType::Array,
         _=> return Err(parser_error::ErrorType::StructureExpected),
     };
-    //Checking if their is an identifier
-    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+
+    //Checking if there is an token
+    if !check_if_is_token(tokens::TokenType::OBR,token, tokens, index, &mut node_tokens){
         return Err(parser_error::ErrorType::IdentifierExpected);
+
+    };
+    //Looking token kind
+    match token.kind{
+        tokens::TokenType::Ide=>{},
+        tokens::TokenType::Const=>{
+            constant=true;
+            if !check_if_is_token(tokens::TokenType::Ide, token, tokens, index, &mut node_tokens){
+                return Err(parser_error::ErrorType::IdentifierExpected);
+            }
+        },
+        _=>{
+            return Err(parser_error::ErrorType::IdentifierExpected);
+
+        }
     }
     name=token.value.clone();
     //Checking if there is an colon to enter the type of the variable
@@ -589,7 +606,7 @@ fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut 
     if !there_is_a_type(&mut kind, token, tokens, index, &mut node_tokens){
         return Err(parser_error::ErrorType::TypeExpected);
     }
-    Ok(parameter::Parameter::new(name,kind,style))
+    Ok(parameter::Parameter::new(name,kind,style,constant))
 }
 //Function to get a block of code, checking from 
 fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<Vec<node::Node>,parser_error::ParserError>{
@@ -653,15 +670,39 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token],in
     let mut num:Box<value_source::ValueSource>=Box::new(value_source::ValueSource::Literal(value::Value { kind: value::ValueType::UInt(0) }));
     let instruction=token.kind.clone();
     let mut kind=variable::VariableType::Any;
-    //Checking if their is an identifier
-    if !check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+    let mut constant=false;
+    //Checking if there is an token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::IdentifierExpected ,
+            kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
             file,
         };
         return Err(error);
-    };
+    }
+    //Looking token kind
+    match token.kind{
+        tokens::TokenType::Ide=>{},
+        tokens::TokenType::Const=>{
+            constant=true;
+            if !check_if_is_token(tokens::TokenType::Ide, token, tokens, index, &mut node_tokens){
+                let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::IdentifierExpected ,
+                line: token.line,
+                file,
+            };
+            return Err(error);
+            }
+        },
+        _=>{
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::IdentifierExpected ,
+                line: token.line,
+                file,
+            };
+            return Err(error);
+        }
+    }
     name=token.value.clone();
     if instruction==tokens::TokenType::Arr{
         //Checking if their is an open bracket to set the number of position it will have the array
@@ -727,7 +768,14 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token],in
         tokens::TokenType::EOL=>{
             match potentional_error{
                 Some(error)=>return Err(error),
-                None=>{},
+                None=>{
+                    if constant{
+                        return Err(parser_error::ParserError{
+                            kind: parser_error::ErrorType::AsignedValueExpected,
+                            line:token.line,
+                            file})
+                    }
+                },
             }
         },
         //Case is an equal
@@ -757,7 +805,7 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token],in
                         };
                         return Err(error);
                     }
-                    return Ok(node::Node{kind:node::NodeType::VarNode { name:name,kind:kind,asing_value:Some(source) },tokens:node_tokens});
+                    return Ok(node::Node{kind:node::NodeType::VarNode { name:name,kind:kind,asing_value:Some(source),constant },tokens:node_tokens});
                 },
                 tokens::TokenType::Arr=>{
                     let mut values=Vec::new();
@@ -835,9 +883,9 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token],in
                         return Err(error);
                     }
                     if let None=potentional_error{
-                        return Ok(node::Node{kind:node::NodeType::ArrNode { name, positions: PositionsPair { declared_position: Some(num), asigned_position: Some(values.len()) }, kind, asign_value: Some(values) },tokens:node_tokens});
+                        return Ok(node::Node{kind:node::NodeType::ArrNode { name, positions: PositionsPair { declared_position: Some(num), asigned_position: Some(values.len()) }, kind, asign_value: Some(values),constant },tokens:node_tokens});
                     }
-                    return Ok(node::Node{kind:node::NodeType::ArrNode { name, positions: PositionsPair { declared_position: None, asigned_position: Some(values.len()) }, kind, asign_value: Some(values) },tokens:node_tokens});
+                    return Ok(node::Node{kind:node::NodeType::ArrNode { name, positions: PositionsPair { declared_position: None, asigned_position: Some(values.len()) }, kind, asign_value: Some(values),constant },tokens:node_tokens});
                 },
                 _=>{
                     let error=parser_error::ParserError{
@@ -862,13 +910,13 @@ fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token],in
     node=match instruction{
         tokens::TokenType::Arr=>{
             node::Node{
-            kind:node::NodeType::ArrNode { name:name, positions:PositionsPair { declared_position: Some(num), asigned_position: None },kind:kind,asign_value:None },
+            kind:node::NodeType::ArrNode { name:name, positions:PositionsPair { declared_position: Some(num), asigned_position: None},kind:kind,asign_value:None,constant },
             tokens:node_tokens
         }
         },
         tokens::TokenType::Var=>{
         node::Node{
-        kind:node::NodeType::VarNode { name:name,kind:kind,asing_value:None },
+        kind:node::NodeType::VarNode { name:name,kind:kind,asing_value:None,constant },
         tokens:node_tokens
             }
         },

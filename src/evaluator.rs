@@ -59,7 +59,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                 }
 
             }
-            node::NodeType::ArrNode {name,positions,kind,asign_value }=>{
+            node::NodeType::ArrNode {name,positions,kind,asign_value ,constant}=>{
                 let path=match (positions.declared_position,positions.asigned_position){
                     (None, None) => return Err(evaluator_error::EvaluatorError{kind: evaluator_error::ErrorType::InternarError, line:node.tokens[0].line,file, }),
                     (None, Some(number)) => Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(number))),
@@ -79,7 +79,7 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                     },
                 };
                 //Adding array if all good
-                match symbols.add_array(name.clone(), kind, path){
+                match symbols.add_array(name.clone(), kind, path,constant){
                     Ok(_) => {},
                     Err(error) =>return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
                 }
@@ -215,9 +215,9 @@ fn evaluate_nodes(nodes:Vec<node::Node>,mut symbols:&mut SymbolTable,file:String
                 }
             }
             //Treatment variable creation
-            node::NodeType::VarNode { name,kind ,asing_value} => {
+            node::NodeType::VarNode { name,kind ,asing_value,constant} => {
                 //Adding variable
-                match symbols.add_variable(name.clone(), kind){
+                match symbols.add_variable(name.clone(), kind,constant){
                     Ok(_) => {},
                     Err(error) => return Err(evaluator_error::EvaluatorError{kind: error, line:node.tokens[0].line,file, }),
                 }
@@ -941,7 +941,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                     (value::ValueType::Float(_), variable::VariableType::Any)|
                     (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
                     (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
-                        match local_symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone()){
+                        match local_symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone(),parameters[index].constant){
                             Ok(_)=>{},
                             Err(_)=>return false,
                         }
@@ -960,10 +960,29 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                 match identifier{
                     value_source::Identifier::Variable(name) =>{
                         //Getting the variable
-                        match symbols.get_variable(&name){
+                        match symbols.get_variable_value(&name){
                             Ok(var) => {
-                                if var.kind==parameters[index].kind{
-                                    let _ =local_symbols.add_existent_variable(parameters[index].name.clone(), var);
+                                match (&var.kind,parameters[index].kind.clone()){
+                                    (value::ValueType::Text(_), variable::VariableType::Text)|
+                                    (value::ValueType::Text(_), variable::VariableType::Any)|
+                                    (value::ValueType::UInt(_), variable::VariableType::UInt)|
+                                    (value::ValueType::UInt(_), variable::VariableType::Any)|
+                                    (value::ValueType::Int(_), variable::VariableType::Int)|
+                                    (value::ValueType::Int(_), variable::VariableType::Any)|
+                                    (value::ValueType::Float(_), variable::VariableType::Float)|
+                                    (value::ValueType::Float(_), variable::VariableType::Any)|
+                                    (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
+                                    (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
+                                        match local_symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone(),parameters[index].constant){
+                                            Ok(_)=>{},
+                                            Err(_)=>return false,
+                                        }
+                                        match local_symbols.set_variable_value(&parameters[index].name, var){
+                                            Ok(_) => {},
+                                            Err(_) => return false,
+                                        }
+                                    },
+                                    _=>return false,
                                 }
                             },
                             Err(_) => return false,
@@ -981,7 +1000,8 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                         match symbols.get_array(&name){
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
-                                    let _ =local_symbols.add_existent_array(parameters[index].name.clone(), var);
+                                    let _=local_symbols.add_array(parameters[index].name.clone(), parameters[index].kind.clone(),Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.positions))),parameters[index].constant);
+                                    let _ =local_symbols.set_array(parameters[index].name.clone(), var.values.clone());
                                 }
                             },
                             Err(_) => return false,

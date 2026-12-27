@@ -201,6 +201,7 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
         "increment"=>token_kind=tokens::TokenType::Increment,
         "decrement"=>token_kind=tokens::TokenType::Decrement,
         "include"=>token_kind=tokens::TokenType::Include,
+        "const"=>token_kind=tokens::TokenType::Const,
         _=> return false,
     }
     let token=tokens::Token{

@@ -20,4 +20,5 @@ pub enum ErrorType{
     CommaExpected,
     StructureExpected,
     StringExpected,
+    AsignedValueExpected,
 }

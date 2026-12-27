@@ -138,6 +138,9 @@ fn show_parser_error(error:ParserError){
         parser_error::ErrorType::StringExpected => {
             eprintln!("Syntax Error: string expected in line {} in file {}",error.line,error.file);
         }
+        parser_error::ErrorType::AsignedValueExpected =>{
+            eprintln!("Syntax Error: asign value for a constant expected in line {} in file {}",error.line,error.file);
+        }
     }
     eprint!("\x1b[0m");
 }
@@ -215,6 +218,9 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::DoesNotImplement { origin, function } =>{
             eprintln!("Runtime Error: {} does not implement {} in line {} in file {}",origin,function,error.line,error.file)
         }
+        evaluator_error::ErrorType::IntentChangingConstValue =>{
+            eprintln!("Runtime Error: Tried to modify a constant in line {} in file {}",error.line,error.file)
+        },
     }
     eprint!("\x1b[0m");
 }

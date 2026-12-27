@@ -26,4 +26,5 @@ pub enum ErrorType{
     InitializedArrayWithLenghtExpected{number:usize},
     FunctionExpected,
     DoesNotImplement{origin:String,function:String},
+    IntentChangingConstValue,
 }

@@ -3,12 +3,13 @@ use crate::variable;
 #[derive(Clone)]
 pub struct Array{
     pub kind: variable::VariableType,
-    values: Vec<value::Value>,
+    pub values: Vec<value::Value>,
     pub positions:usize,
+    constant:bool,
 }
 impl Array {
     //Constructor of a Array
-    pub fn new(kind:variable::VariableType,position:usize)->Result<Array, evaluator_error::ErrorType>{
+    pub fn new(kind:variable::VariableType,position:usize,is_constant:bool)->Result<Array, evaluator_error::ErrorType>{
         let mut values: Vec<value::Value> = Vec::new();
         let bytes = position.checked_mul(std::mem::size_of::<value::Value>()).ok_or(evaluator_error::ErrorType::MemoryAllocationFailed {byte: usize::MAX});
         match values.try_reserve_exact(position) {
@@ -18,6 +19,7 @@ impl Array {
                     kind,
                     values,
                     positions: position,
+                    constant:is_constant,
                 })
             },
             Err(_) => Err(evaluator_error::ErrorType::MemoryAllocationFailed {byte:bytes?}),
@@ -27,7 +29,7 @@ impl Array {
         if position>=self.positions{
             return Err(evaluator_error::ErrorType::OutOfBound);
         }
-        match self.is_compatible(value.clone()){
+        match self.is_compatible(value.clone(),&position){
             Ok(val) =>{
                 self.values[position]=val;
                 return Ok(true);
@@ -45,7 +47,11 @@ impl Array {
         Ok(self.values[position].clone())
     }
     //Function to check if is compatible the value with the variable
-    fn is_compatible(&self, val:value::Value)->Result<value::Value,evaluator_error::ErrorType>{
+    fn is_compatible(&self, val:value::Value,position:&usize)->Result<value::Value,evaluator_error::ErrorType>{
+        //Checking if is a constant and need has been initializated
+        if self.constant&&self.values[*position].kind!=value::ValueType::Null{
+            return Err(evaluator_error::ErrorType::IntentChangingConstValue);
+        }
         //Case the variable is any type
         if self.kind==variable::VariableType::Any{
             return Ok(val);

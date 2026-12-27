@@ -28,6 +28,7 @@ pub enum TokenType{
     //Keyworld no instructions
     True, //Boolean true
     False, //Boolean false
+    Const, //To set an array or variable constant value
     //Operators
     Add, // +
     Sub, // -

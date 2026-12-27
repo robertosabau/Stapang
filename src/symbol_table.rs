@@ -55,11 +55,11 @@ impl SymbolTable{
         self.variables.contains_key(ide)
     }
     //Added variable in symbol table
-    pub fn add_variable(&mut self,name:String,kind:variable::VariableType)->Result<bool,evaluator_error::ErrorType>{
+    pub fn add_variable(&mut self,name:String,kind:variable::VariableType,constant:bool)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
-        let variable=variable::Variable::new(kind);
+        let variable=variable::Variable::new(kind,constant);
         self.variables.insert(name, variable);
         Ok(true)
     }
@@ -93,10 +93,10 @@ impl SymbolTable{
             Some(var) => var,
             None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
         };
-        if !variable.set_value(val){
-            return Err(evaluator_error::ErrorType::InvalidValue)
+        match variable.set_value(val){
+            Ok(_) => Ok(true),
+            Err(err) => Err(err),
         }
-        Ok(true)
     }
 
     //Checking if the array exists
@@ -104,13 +104,13 @@ impl SymbolTable{
         return self.arrays.contains_key(arr);
     }
     //Added array in symbol table
-    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:Box<value_source::ValueSource>)->Result<bool,evaluator_error::ErrorType>{
+    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:Box<value_source::ValueSource>,constant:bool)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
         let array=match evaluator::get_position_array(&mut *self, &positions){
             Ok(pos) => {
-                match array::Array::new(kind,pos){
+                match array::Array::new(kind,pos,constant){
                     Ok(ar) => ar,
                     Err(err) => return Err(err),
                 }},

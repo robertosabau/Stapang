@@ -613,3 +613,31 @@ var x:int=3;
 do x(); #This triggers the error
 
 ```
+## 0x0030 — Modify constant
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when try to modify the value of a constant variable or array
+Example:
+
+```stapang
+var const x:int=3;
+push 4;
+pop x; #This triggers the error
+
+```
+## 0x0031 — Constant not initialized
+
+**Type:** Syntax Error
+
+### Description
+
+This error occurs when a constant symbol is not initialized
+Example:
+
+```stapang
+var const x:int; #This triggers the error
+
+```
