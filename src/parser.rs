@@ -1,10 +1,10 @@
-use crate::functions;
-use crate::parameter;
-use crate::tokens;
+use crate::structures::functions;
+use crate::structures::parameter;
+use crate::structures::tokens;
 use crate::node;
 use crate::errors::parser_error;
-use crate::value;
-use crate::value_source;
+use crate::structures::value;
+use crate::structures::value_source;
 use crate::structures::variable;
 //Funtion to start the parsing
 pub fn parsing(tokens: Vec<tokens::Token>,file:String)->Result<Vec<node::Node>, parser_error::ParserError>{

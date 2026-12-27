@@ -1,4 +1,4 @@
-use crate::value_source;
+use crate::structures::value_source;
 
 #[derive(Clone,PartialEq,Debug)]
 pub struct Value{

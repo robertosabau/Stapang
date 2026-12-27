@@ -1,10 +1,10 @@
-use crate::functions;
+use crate::structures::functions;
 use crate::parser;
-use crate::tokens;
-use crate::value;
-use crate::value_source;
+use crate::structures::tokens;
+use crate::structures::value;
+use crate::structures::value_source;
 use crate::structures::variable;
-use crate::parameter;
+use crate::structures::parameter;
 use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]

@@ -7,20 +7,15 @@ use crate::errors::lexer_error;
 use crate::errors::parser_error;
 use crate::errors::evaluator_error;
 use crate::errors::error;
-mod tokens;
+use crate::structures::node;
+use crate::structures::symbol_table;
 mod lexer;
 mod errors;
-mod node;
 mod parser;
-mod value;
 mod evaluator;
 mod structures;
 mod calculator;
-mod value_source;
-mod parameter;
-mod symbol_table;
-mod functions;
-mod internal_functions;
+mod internal_declarations;
 fn main() {
     //Obtaining args
     let args: Vec<String> = env::args().collect();

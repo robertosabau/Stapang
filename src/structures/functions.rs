@@ -1,4 +1,4 @@
-use crate::parameter;
+use crate::structures::parameter;
 use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]

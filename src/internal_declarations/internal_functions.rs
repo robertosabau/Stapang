@@ -1,4 +1,4 @@
-use crate::{functions, node, tokens, value, value_source, structures::variable};
+use crate::{structures::functions, node, structures::tokens, structures::value, structures::value_source, structures::variable};
 
 //Function len
 pub fn fuction_len(ide:&String,line:Vec<tokens::Token>)->functions::Function{

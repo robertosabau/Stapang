@@ -1,4 +1,4 @@
-use crate::{ errors::evaluator_error, value};
+use crate::{ errors::evaluator_error, structures::value};
 //Function to make addition
 pub fn addition(val1:&value::Value,val2:&value::Value)->Result<value::Value,evaluator_error::ErrorType>{
     //Checking if any of the values are not valid

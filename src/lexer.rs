@@ -1,4 +1,4 @@
-use crate::tokens;
+use crate::structures::tokens;
 use crate::errors::lexer_error;
 
 pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {

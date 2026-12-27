@@ -1,4 +1,4 @@
-use crate::{ errors::evaluator_error::{self}, value};
+use crate::{ errors::evaluator_error::{self}, structures::value};
 use crate::structures::variable;
 #[derive(Clone)]
 pub struct Array{
