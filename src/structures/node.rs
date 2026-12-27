@@ -1,10 +1,4 @@
-use crate::structures::functions;
-use crate::parser;
-use crate::structures::tokens;
-use crate::structures::value;
-use crate::structures::value_source;
-use crate::structures::variable;
-use crate::structures::parameter;
+use crate::structures::{functions,tokens,value,value_source,variable,parameter,position_pairs};
 use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]
@@ -22,7 +16,7 @@ pub enum NodeType{
     IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction
     WhileNode{instructions:Vec<Node>}, //Node for while instruction
     VarNode {name: String,kind:variable::VariableType,asing_value:Option<value_source::ValueSource>,constant:bool}, //Node for var instruction
-    ArrNode {name: String,positions:parser::PositionsPair,kind:variable::VariableType,asign_value:Option<Vec<value_source::ValueSource>>,constant:bool},//Node for arr instruction
+    ArrNode {name: String,positions:position_pairs::PositionsPair,kind:variable::VariableType,asign_value:Option<Vec<value_source::ValueSource>>,constant:bool},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
     FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType},

@@ -268,7 +268,7 @@ pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolT
         Err(err) => return Err(error::Error::Lexer { error: err }),
     };
     //Turning tokens into nodes
-    let nodes=match parser::parsing(tokens,Path::new(file).file_name().unwrap().to_string_lossy().to_string()){
+    let nodes=match parser::entry::parsing(tokens,Path::new(file).file_name().unwrap().to_string_lossy().to_string()){
         Ok(list) => list,
         Err(err) =>return Err(error::Error::Parser { error: err }),
     };
