@@ -1,5 +1,7 @@
-use crate::{structures::array, evaluator, errors::evaluator_error, structures::functions, node, structures::parameter, structures::value, structures::value_source, structures::variable};
 use std::{collections::HashMap};
+use crate::structures::{array,functions,node,parameter,value,value_source,variable};
+use crate::evaluator::getters;
+use crate::errors::evaluator_error;
 //Struct for symbol table
 pub struct SymbolTable{
     variables: HashMap<String, variable::Variable>,
@@ -108,7 +110,7 @@ impl SymbolTable{
         if self.cointais_identifier(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
-        let array=match evaluator::get_position_array(&mut *self, &positions){
+        let array=match getters::get_position_array(&mut *self, &positions){
             Ok(pos) => {
                 match array::Array::new(kind,pos,constant){
                     Ok(ar) => ar,

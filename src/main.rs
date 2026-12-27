@@ -14,7 +14,6 @@ mod errors;
 mod parser;
 mod evaluator;
 mod structures;
-mod calculator;
 mod internal_declarations;
 fn main() {
     //Obtaining args
@@ -273,7 +272,7 @@ pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolT
         Err(err) =>return Err(error::Error::Parser { error: err }),
     };
     //Executing the nodes
-    match evaluator::evaluation(nodes,Path::new(file).file_name().unwrap().to_string_lossy().to_string(),given_symbol,included_files){
+    match evaluator::entry::evaluation(nodes,Path::new(file).file_name().unwrap().to_string_lossy().to_string(),given_symbol,included_files){
         Ok(_) =>{}
         Err(problem) =>{
             match problem{
