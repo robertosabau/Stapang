@@ -1,5 +1,5 @@
-use crate::{ evaluator_error::{self}, value};
-use crate::variable;
+use crate::{ errors::evaluator_error::{self}, value};
+use crate::structures::variable;
 #[derive(Clone)]
 pub struct Array{
     pub kind: variable::VariableType,

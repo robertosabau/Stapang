@@ -1,4 +1,4 @@
-use crate::{lexer_error,parser_error,evaluator_error};
+use crate::{errors::lexer_error,errors::parser_error,errors::evaluator_error};
 
 pub enum Error{
     Lexer{error:lexer_error::LexerError},

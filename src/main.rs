@@ -3,24 +3,22 @@ use std::env;
 use std::fs;
 use std::time::{Duration, Instant};
 use std::path::{Path, PathBuf};
-use crate::lexer_error::LexerError;
-use crate::parser_error::ParserError;
+use crate::errors::lexer_error;
+use crate::errors::parser_error;
+use crate::errors::evaluator_error;
+use crate::errors::error;
 mod tokens;
 mod lexer;
-mod lexer_error;
+mod errors;
 mod node;
 mod parser;
-mod parser_error;
 mod value;
-mod variable;
 mod evaluator;
-mod evaluator_error;
-mod array;
+mod structures;
 mod calculator;
 mod value_source;
 mod parameter;
 mod symbol_table;
-mod error;
 mod functions;
 mod internal_functions;
 fn main() {
@@ -69,7 +67,7 @@ fn main() {
     }
 }
 
-fn show_lexer_error(error:LexerError){
+fn show_lexer_error(error:lexer_error::LexerError){
     eprint!("\x1b[31m\n");
     match error.kind{
         lexer_error::ErrorType::UnclosedString=>{
@@ -87,7 +85,7 @@ fn show_lexer_error(error:LexerError){
     }
     eprint!("\x1b[0m");
 }
-fn show_parser_error(error:ParserError){
+fn show_parser_error(error:parser_error::ParserError){
     eprint!("\x1b[31m\n");
     match error.kind{
         parser_error::ErrorType::KeyWorldExpected=>{

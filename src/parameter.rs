@@ -1,4 +1,4 @@
-use crate::variable;
+use crate::structures::variable;
 #[derive(PartialEq,Clone,Debug)]
 pub struct Parameter{
     pub style:ParameterType,

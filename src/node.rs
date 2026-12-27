@@ -3,7 +3,7 @@ use crate::parser;
 use crate::tokens;
 use crate::value;
 use crate::value_source;
-use crate::variable;
+use crate::structures::variable;
 use crate::parameter;
 use crate::node;
 

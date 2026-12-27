@@ -1,4 +1,4 @@
-use crate::{calculator, error, evaluator_error, functions, internal_functions, node, parameter, symbol_table::SymbolTable, tokens, value::{self}, value_source::{self, ValueSource}, variable};
+use crate::{calculator, error, errors::evaluator_error, functions, internal_functions, node, parameter, symbol_table::SymbolTable, tokens, value::{self}, value_source::{self, ValueSource}, structures::variable};
 use std::io;
 use std::collections::HashSet;
 use std::path::PathBuf;

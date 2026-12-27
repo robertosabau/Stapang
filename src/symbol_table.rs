@@ -1,4 +1,4 @@
-use crate::{array, evaluator, evaluator_error, functions, node, parameter, value, value_source, variable};
+use crate::{structures::array, evaluator, errors::evaluator_error, functions, node, parameter, value, value_source, structures::variable};
 use std::{collections::HashMap};
 //Struct for symbol table
 pub struct SymbolTable{
