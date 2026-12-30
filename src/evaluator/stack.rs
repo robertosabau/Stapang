@@ -3,7 +3,7 @@ use crate::errors::{evaluator_error};
 use crate::evaluator::{getters};
 
 //Function to make the traitment of the copy instruction
-pub fn copy_traitment(ide:value_source::Identifier,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
+pub fn copy_traitment(ide:&value_source::Identifier,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     let value= match symbols.copy_stack(){
         Ok(val) => val,
         Err(_) => return Err(evaluator_error::ErrorType::StackEmpty{expected:1,found:0}),
@@ -33,7 +33,7 @@ pub fn copy_traitment(ide:value_source::Identifier,symbols:&mut SymbolTable)->Re
 pub fn push_traitment(node:&node::NodeType,symbols:&mut SymbolTable)->Result<bool,evaluator_error::ErrorType>{
     //Checking if we have entered with the correct node to get the atributes
     if let node::NodeType::Pushnode {value} = node {
-        match getters::get_value_from_value_source(symbols, value.clone()){
+        match getters::get_value_from_value_source(symbols, value){
             Ok(value) =>{ 
                 symbols.push_stack(value);    
                 return Ok(true)
@@ -49,7 +49,7 @@ pub fn push_traitment(node:&node::NodeType,symbols:&mut SymbolTable)->Result<boo
 }
 
 //Function to make the traitment of the pop instruction
-pub fn pop_traitment(symbols:&mut SymbolTable,ide:value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
+pub fn pop_traitment(symbols:&mut SymbolTable,ide:&value_source::Identifier)->Result<bool, evaluator_error::ErrorType>{
     let val = match symbols.pop_stack() {
         Ok(value) => value,
         Err(_) => {

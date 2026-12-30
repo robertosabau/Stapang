@@ -4,6 +4,7 @@ use crate::evaluator::getters;
 use crate::errors::evaluator_error;
 //Struct for symbol table
 pub struct SymbolTable{
+    pub call_depth: usize,
     variables: HashMap<String, variable::Variable>,
     arrays: HashMap<String,array::Array>,
     functions: HashMap<String,functions::Function>,
@@ -17,6 +18,7 @@ impl SymbolTable{
             arrays: HashMap::new(),
             functions: HashMap::new(),
             stack: Vec::new(),
+            call_depth:0,
             }
     }
 
@@ -26,7 +28,7 @@ impl SymbolTable{
     }
 
     //Function to return the symbols
-    pub fn get_functions(&self,)->HashMap<String,functions::Function>{
+    pub fn get_functions(&self)->HashMap<String,functions::Function>{
         self.functions.clone()
     }
 
@@ -57,11 +59,11 @@ impl SymbolTable{
         self.variables.contains_key(ide)
     }
     //Added variable in symbol table
-    pub fn add_variable(&mut self,name:String,kind:variable::VariableType,constant:bool)->Result<bool,evaluator_error::ErrorType>{
+    pub fn add_variable(&mut self,name:String,kind:&variable::VariableType,constant:&bool)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
-        let variable=variable::Variable::new(kind,constant);
+        let variable=variable::Variable::new(kind.clone(),*constant);
         self.variables.insert(name, variable);
         Ok(true)
     }
@@ -106,13 +108,13 @@ impl SymbolTable{
         return self.arrays.contains_key(arr);
     }
     //Added array in symbol table
-    pub fn add_array(&mut self,name:String,kind:variable::VariableType,positions:Box<value_source::ValueSource>,constant:bool)->Result<bool,evaluator_error::ErrorType>{
+    pub fn add_array(&mut self,name:String,kind:&variable::VariableType,positions:&Box<value_source::ValueSource>,constant:&bool)->Result<bool,evaluator_error::ErrorType>{
         if self.cointais_identifier(&name){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name });
         }
         let array=match getters::get_position_array(&mut *self, &positions){
             Ok(pos) => {
-                match array::Array::new(kind,pos,constant){
+                match array::Array::new(kind.clone(),pos,*constant){
                     Ok(ar) => ar,
                     Err(err) => return Err(err),
                 }},
@@ -122,8 +124,8 @@ impl SymbolTable{
         Ok(true)
     }
     //Set an array all his values
-    pub fn set_array(&mut self, name:String,values:Vec<value::Value>)->Result<bool,evaluator_error::ErrorType>{
-        let array=match self.arrays.get_mut(&name){
+    pub fn set_array(&mut self, name:&String,values:&Vec<value::Value>)->Result<bool,evaluator_error::ErrorType>{
+        let array=match self.arrays.get_mut(name){
             Some(array) => array,
             None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
         };

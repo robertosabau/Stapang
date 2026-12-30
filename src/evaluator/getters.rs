@@ -45,11 +45,11 @@ pub fn get_position_array(symbols:&mut SymbolTable,position: &Box<ValueSource>)-
 }
 
 //Function to get the objective value
-pub fn get_value_from_value_source(symbols:&mut SymbolTable,value:value_source::ValueSource)->Result<value::Value,evaluator_error::ErrorType>{
+pub fn get_value_from_value_source(symbols:&mut SymbolTable,value:&value_source::ValueSource)->Result<value::Value,evaluator_error::ErrorType>{
     //Checking if a literal value
         if let value_source::ValueSource::Literal(value_to_use)=value{
             //Code for ok status
-            return Ok(value_to_use);
+            return Ok(value_to_use.clone());
         }
         //Checking if is an identifier to get the identifier
         if let value_source::ValueSource::Identifier(ide)=value{

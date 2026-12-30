@@ -1,7 +1,7 @@
 pub struct EvaluatorError{
     pub kind: ErrorType,
     pub line: usize,
-    pub file:String,
+    pub file: String,
 }
 pub enum ErrorType{
     BooleanExpected,
@@ -27,4 +27,5 @@ pub enum ErrorType{
     FunctionExpected,
     DoesNotImplement{origin:String,function:String},
     IntentChangingConstValue,
+    MaxRecursionDepthExceeded,
 }

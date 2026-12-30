@@ -641,3 +641,19 @@ Example:
 var const x:int; #This triggers the error
 
 ```
+## 0x0032 — Max Recursion Depth Exceeded
+
+**Type:** Runtime Error
+
+### Description
+
+This error occurs when a programm exceeds the recursion depth limit
+Example:
+
+```stapang
+function fun(){
+    do fun(); #This triggers the error
+}
+do fun();
+
+```

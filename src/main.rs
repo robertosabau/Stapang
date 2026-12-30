@@ -213,6 +213,9 @@ fn show_evaluator_error(error:evaluator_error::EvaluatorError){
         evaluator_error::ErrorType::IntentChangingConstValue =>{
             eprintln!("Runtime Error: Tried to modify a constant in line {} in file {}",error.line,error.file)
         },
+        evaluator_error::ErrorType::MaxRecursionDepthExceeded =>{
+            eprintln!("Runtime Error: Recursion depth limit exceeded in line {} in file {}",error.line,error.file)
+        },
     }
     eprint!("\x1b[0m");
 }

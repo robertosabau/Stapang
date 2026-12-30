@@ -3,15 +3,25 @@ use crate::errors::{evaluator_error};
 use crate::structures::{symbol_table::SymbolTable,value,value_source::{self,ValueSource},functions,parameter,variable,tokens};
 use crate::internal_declarations::internal_functions;
 
+const MAX_CALL_DEPTH:usize=1000;
+
 //Function to do the traitment of the do instruction
-pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_source::ValueSource>,line:usize,file:String,sublevels:&Vec<String>)->Result<bool,evaluator_error::EvaluatorError>{
+pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:&Vec<value_source::ValueSource>,line:usize,file:&String,sublevels:&Vec<String>)->Result<bool,evaluator_error::EvaluatorError>{
+    if symbols.call_depth >= MAX_CALL_DEPTH {
+        return Err(evaluator_error::EvaluatorError {
+            kind: evaluator_error::ErrorType::MaxRecursionDepthExceeded,
+            line,
+            file:file.clone(),
+        });
+    }
     let mut local_symbols=SymbolTable::new();
+    local_symbols.call_depth=symbols.call_depth+1;
     let actions_to_do;
     let parameters_expected;
     let type_return;
     //Checking if the identifier exists
     if !symbols.cointais_identifier(name){
-        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file});
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file:file.clone()});
     }
     //Getting the function to execute
     let function=resolve_function(symbols, name, sublevels, line, file.clone())?;
@@ -20,14 +30,14 @@ pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_so
     if symbols.is_variable(name){
         let _=local_symbols.add_existent_variable(name.clone(), match symbols.get_variable(name){
             Ok(var) => var,
-            Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file}),
+            Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file:file.clone()}),
         });
     }
     //Checking if the name is a array
     if symbols.contains_array(name){
         let _=local_symbols.add_existent_array(name.clone(), match symbols.get_array(name){
             Ok(arr) => arr,
-            Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file}),
+            Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file:file.clone()}),
         });
     }
 
@@ -38,11 +48,11 @@ pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_so
     
     //checking if parameters are not okey
     if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected){
-        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line,file});
+        return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line,file:file.clone()});
     }
     local_symbols.set_functions(symbols.get_functions());
     //Execute all the actions of the function
-    let value=match entry::evaluate_nodes(actions_to_do, &mut local_symbols,file.clone()){
+    let value=match entry::evaluate_nodes(&actions_to_do, &mut local_symbols,file){
         Ok(Some(val)) => val,
         Ok(None)=>value::Value::set_as_null(),
         Err(err) => return Err(err),
@@ -61,7 +71,7 @@ pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:Vec<value_so
         (value::ValueType::Boolean(_), functions::FunctionReturnType::Bool)|
         (value::ValueType::Boolean(_), functions::FunctionReturnType::Any) => symbols.push_stack(value),
         (value::ValueType::Null, functions::FunctionReturnType::None) => {},
-        _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidReturnValue,line,file}),
+        _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidReturnValue,line,file:file.clone()}),
     }
     Ok(true)
 }
@@ -89,7 +99,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                     (value::ValueType::Float(_), variable::VariableType::Any)|
                     (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
                     (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
-                        match local_symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone(),parameters[index].constant){
+                        match local_symbols.add_variable(parameters[index].name.clone(), &parameters[index].kind,&parameters[index].constant){
                             Ok(_)=>{},
                             Err(_)=>return false,
                         }
@@ -121,7 +131,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                                     (value::ValueType::Float(_), variable::VariableType::Any)|
                                     (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
                                     (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
-                                        match local_symbols.add_variable(parameters[index].name.clone(), parameters[index].kind.clone(),parameters[index].constant){
+                                        match local_symbols.add_variable(parameters[index].name.clone(), &parameters[index].kind,&parameters[index].constant){
                                             Ok(_)=>{},
                                             Err(_)=>return false,
                                         }
@@ -148,8 +158,8 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                         match symbols.get_array(&name){
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
-                                    let _=local_symbols.add_array(parameters[index].name.clone(), parameters[index].kind.clone(),Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.positions))),parameters[index].constant);
-                                    let _ =local_symbols.set_array(parameters[index].name.clone(), var.values.clone());
+                                    let _=local_symbols.add_array(parameters[index].name.clone(), &parameters[index].kind,&Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.positions))),&parameters[index].constant);
+                                    let _ =local_symbols.set_array(&parameters[index].name, &var.values);
                                 }
                             },
                             Err(_) => return false,

@@ -170,7 +170,7 @@ pub fn operation_treatment(symbols:&mut SymbolTable,node:&node::NodeType)->Resul
     Ok(true)
 }
 
-pub fn increment_decrement_tractment(symbols:&mut SymbolTable,ide:Option<value_source::Identifier>,instruction:node::NodeType)->Result<bool,evaluator_error::ErrorType>{
+pub fn increment_decrement_tractment(symbols:&mut SymbolTable,ide:&Option<value_source::Identifier>,instruction:node::NodeType)->Result<bool,evaluator_error::ErrorType>{
     let mut value;
     //Match in function of ide
     match &ide{
