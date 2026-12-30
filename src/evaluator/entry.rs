@@ -5,7 +5,7 @@ use crate::errors::{error,evaluator_error};
 use crate::structures::{symbol_table::SymbolTable,node,value,value_source,};
 
 //Function to start the evaluation
-pub fn evaluation(nodes:Vec<node::Node>,file:String,given_symbols:Option<&mut SymbolTable>,included_files: &mut HashSet<PathBuf>)->Result<bool,error::Error>{
+pub fn evaluation(nodes:Vec<node::Node>,file:&String,given_symbols:Option<&mut SymbolTable>,included_files: &mut HashSet<PathBuf>)->Result<bool,error::Error>{
     //Struct for symbols and stack
     let mut symbols=match given_symbols
     {
@@ -18,7 +18,7 @@ pub fn evaluation(nodes:Vec<node::Node>,file:String,given_symbols:Option<&mut Sy
             node::NodeType::FunctionNode { ref name, ref parameters, ref return_value,ref actions }=>{
                 match symbols.add_function(name.to_string(), parameters.to_vec(),actions.to_vec(), return_value.clone()){
                     Ok(_) => continue,
-                    Err(err) => return Err(error::Error::Evaluator { error:evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line,file}}),
+                    Err(err) => return Err(error::Error::Evaluator { error:evaluator_error::EvaluatorError{kind:err,line:node.tokens[0].line,file:file.clone()}}),
                 }
             }
             node::NodeType::IncludeNode { ref file }=>{

@@ -119,14 +119,14 @@ pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &
 }
 
 //Function to get a block of code, checking from 
-pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<Vec<node::Node>,parser_error::ParserError>{
+pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:&String)->Result<Vec<node::Node>,parser_error::ParserError>{
     let mut nodes:Vec<node::Node>=Vec::new();
     //Checking if there is a open parenthesis
     if token.kind!=tokens::TokenType::OCB{
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
@@ -135,13 +135,13 @@ pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: 
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseBrakectExpected,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
     //While for betting or the nodes inside the block of code
     while *index<tokens.len()&&token.kind!=tokens::TokenType::CCB{
-        match entry::generate_node(token, tokens, index,file.clone()){
+        match entry::generate_node(token, tokens, index,file){
             Ok(list)=>{
                 nodes.push(list);
             }
@@ -156,7 +156,7 @@ pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: 
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
                 line: token.line,
-                file,
+                file:file.clone(),
             };
             return Err(error);
         }
@@ -165,7 +165,7 @@ pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: 
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }

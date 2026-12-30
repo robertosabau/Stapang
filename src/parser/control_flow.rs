@@ -4,7 +4,7 @@ use crate::parser::{comprobations,getters};
 
 
 //Function to detect a while instruction
-pub fn is_while(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
+pub fn is_while(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:&String)->Result<node::Node, parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
@@ -13,11 +13,11 @@ pub fn is_while(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut us
         let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
                 line: token.line,
-                file,
+                file:file.clone(),
             };
             return Err(error);
     }
-    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
+    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
@@ -31,7 +31,7 @@ pub fn is_while(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut us
 }
 
 //Function to detect a if instruction
-pub fn is_if(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
+pub fn is_if(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,file:&String)->Result<node::Node,parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
@@ -40,11 +40,11 @@ pub fn is_if(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,
         let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
                 line: token.line,
-                file,
+                file:file.clone(),
             };
             return Err(error);
     }
-    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
+    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
@@ -59,11 +59,11 @@ pub fn is_if(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,
         let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
                 line: token.line,
-                file,
+                file:file.clone(),
             };
             return Err(error);
         }
-        alternative_node=match getters::get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
+        alternative_node=match getters::get_block_code(token, tokens, index, &mut node_tokens,file){
             Ok(list) => list,
             Err(err) => return Err(err),
         };

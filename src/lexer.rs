@@ -1,7 +1,7 @@
 use crate::structures::tokens;
 use crate::errors::lexer_error;
 
-pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {
+pub fn tokenize(code: String,file:&String) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {
     let mut token_list = Vec::new();
     let chars: Vec<char> = code.chars().collect();
     let mut index = 0;
@@ -13,7 +13,7 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
         if c == ' ' || c == '\r' || c == '\t' { index += 1; continue; }
         if is_invalid_caracter(c) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidCharacter{car:c}, line ,file});
+                kind: lexer_error::ErrorType::InvalidCharacter{car:c}, line ,file:file.clone()});
         }
         if is_special_caracter(c, &mut token_list, line) { index += 1; continue; }
         if is_comentery(c) {
@@ -32,7 +32,7 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
                         return Err(lexer_error::LexerError {
                             kind: lexer_error::ErrorType::UnclosedString,
                             line: start_line,
-                            file,
+                            file:file.clone(),
                         });
                     }
 
@@ -56,7 +56,7 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
             }
             if index >= chars.len() {
                 return Err(lexer_error::LexerError {
-                    kind: lexer_error::ErrorType::UnclosedString, line: start_line,file });
+                    kind: lexer_error::ErrorType::UnclosedString, line: start_line,file:file.clone() });
             }
             index += 1; // cerrar comilla
             token_list.push(tokens::Token {
@@ -70,12 +70,12 @@ pub fn tokenize(code: String,file:String) -> Result<Vec<tokens::Token>, lexer_er
         }
         match is_number(&mut token_list, &name, line) {
             Ok(ok) => if ok{continue;},
-            Err(err) => return Err(lexer_error::LexerError{kind: err,line:line,file}),
+            Err(err) => return Err(lexer_error::LexerError{kind: err,line:line,file:file.clone()}),
         }
         if is_keyword(&mut token_list, &name, line) { continue; }
         if contains_invalid_caracter(&name) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidIndentifier{ide: name}, line ,file});
+                kind: lexer_error::ErrorType::InvalidIndentifier{ide: name}, line ,file:file.clone()});
         }
         token_list.push(tokens::Token {
             kind: tokens::TokenType::Ide, line, value: name });

@@ -3,13 +3,13 @@ use crate::errors::parser_error;
 use crate::parser::{stack_management,comprobations,control_flow,functions,declarations};
 
 //Function to start the parser
-pub fn parsing(tokens: Vec<tokens::Token>,file:String)->Result<Vec<node::Node>, parser_error::ParserError>{
+pub fn parsing(tokens: Vec<tokens::Token>,file:&String)->Result<Vec<node::Node>, parser_error::ParserError>{
     let mut node_list:Vec<node::Node>=Vec::new();
     let mut index=0;
     let mut token;
     while index<tokens.len(){
         token=tokens[index].clone();
-        match generate_node(&mut token,&tokens,&mut index,file.clone()){
+        match generate_node(&mut token,&tokens,&mut index,file){
             Ok(node)=>{
                 node_list.push(node);
             }
@@ -21,7 +21,7 @@ pub fn parsing(tokens: Vec<tokens::Token>,file:String)->Result<Vec<node::Node>, 
     Ok(node_list)
 }
 //Function to generate a node for instructions
-pub fn generate_node(mut token:&mut tokens::Token,tokens: &[tokens::Token],mut index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
+pub fn generate_node(mut token:&mut tokens::Token,tokens: &[tokens::Token],mut index: &mut usize,file:&String)->Result<node::Node, parser_error::ParserError>{
     let node=match token.kind{
             tokens::TokenType::Pop|tokens::TokenType::Copy=>stack_management::is_pop_or_copy(&mut token, &tokens, &mut index, file.clone())?,
             tokens::TokenType::Push=>stack_management::is_push(&mut token, &tokens, &mut index, file.clone())?,
@@ -31,10 +31,10 @@ pub fn generate_node(mut token:&mut tokens::Token,tokens: &[tokens::Token],mut i
             | tokens::TokenType::Greater | tokens::TokenType::Less | tokens::TokenType::GreaterEqu
             | tokens::TokenType::LessEqu | tokens::TokenType::Not | tokens::TokenType::And 
             | tokens::TokenType::Or| tokens::TokenType::Mod|tokens::TokenType::Println=>generic_comprobation(&token.kind.clone(), &mut token, &tokens, &mut index,file.clone())?,
-            tokens::TokenType::If=>control_flow::is_if(&mut token,&tokens,&mut index,file.clone())?,
-            tokens::TokenType::While=>control_flow::is_while(&mut token,&tokens,&mut index,file.clone())?,
+            tokens::TokenType::If=>control_flow::is_if(&mut token,&tokens,&mut index,file)?,
+            tokens::TokenType::While=>control_flow::is_while(&mut token,&tokens,&mut index,file)?,
             tokens::TokenType::Var|tokens::TokenType::Arr=>declarations::is_declated_instruction(&mut token,&tokens,&mut index,file.clone())?,
-            tokens::TokenType::Function=>functions::is_function(&mut token,&tokens,&mut index,file.clone())?,
+            tokens::TokenType::Function=>functions::is_function(&mut token,&tokens,&mut index,file)?,
             tokens::TokenType::Return=>functions::is_return(&mut token,&tokens,&mut index,file.clone())?,
             tokens::TokenType::Do=>functions::is_do(&mut token,&tokens,&mut index,file.clone())?,
             tokens::TokenType::Increment|tokens::TokenType::Decrement=>stack_management::is_increment_or_decrement(&mut token,&tokens,&mut index,file.clone())?,
@@ -43,7 +43,7 @@ pub fn generate_node(mut token:&mut tokens::Token,tokens: &[tokens::Token],mut i
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::KeyWorldExpected,
                     line: token.line,
-                    file,
+                    file:file.clone(),
                 };
                 return Err(error);
             }

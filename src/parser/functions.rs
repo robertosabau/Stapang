@@ -3,7 +3,7 @@ use crate::errors::parser_error;
 use crate::parser::{comprobations,getters};
 
 //Function to detect function instruction
-pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
+pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:&String)->Result<node::Node,parser_error::ParserError>{
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let nodes:Vec<node::Node>;
@@ -15,7 +15,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     };
@@ -25,7 +25,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenParenthesisExpected ,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
@@ -33,21 +33,21 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
     while token.kind!=tokens::TokenType::CPA{
         match getters::get_parameter(token,tokens,index,&mut node_tokens){
           Ok(parameter)=>parameters.push(parameter),
-          Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line,file}),
+          Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line,file:file.clone()}),
         }
         //Checking if there is a token
         if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseParenthesisExpected,
                 line: token.line,
-                file,
+                file:file.clone(),
             };
             return Err(error);
         }
@@ -58,7 +58,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CloseParenthesisExpected,
                     line: token.line,
-                    file,
+                    file:file.clone(),
                 };
                 return Err(error);
                 }
@@ -68,7 +68,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CommaExpected,
                     line: token.line,
-                    file,
+                    file:file.clone(),
                 };
                 return Err(error);
             },
@@ -79,7 +79,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected ,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
@@ -88,7 +88,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
@@ -103,7 +103,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::TypeExpected,
                     line: token.line,
-                    file,
+                    file:file.clone(),
                 };
                 return Err(error);
             }
@@ -120,7 +120,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
                 line: token.line,
-                file,
+                file:file.clone(),
             };
             return Err(error);
             }
@@ -128,9 +128,9 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         _=> return Err(parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
             line: token.line,
-            file,})
+            file:file.clone(),})
     }
-    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file.clone()){
+    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
