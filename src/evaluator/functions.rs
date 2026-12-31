@@ -47,12 +47,12 @@ pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:&Vec<value_s
     type_return=function.return_value;
     
     //checking if parameters are not okey
-    if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected){
+    if !is_correct_parameter(&mut local_symbols, symbols, &arguments, &parameters_expected.into_vec()){
         return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::InvalidArgument,line,file:file.clone()});
     }
     local_symbols.set_functions(symbols.get_functions());
     //Execute all the actions of the function
-    let value=match entry::evaluate_nodes(&actions_to_do, &mut local_symbols,file){
+    let value=match entry::evaluate_nodes(&actions_to_do.into_vec(), &mut local_symbols,file){
         Ok(Some(val)) => val,
         Ok(None)=>value::Value::set_as_null(),
         Err(err) => return Err(err),
@@ -158,7 +158,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                         match symbols.get_array(&name){
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
-                                    let _=local_symbols.add_array(&parameters[index].name, &parameters[index].kind,&Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.positions))),&parameters[index].constant);
+                                    let _=local_symbols.add_array(&parameters[index].name, &parameters[index].kind,&Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.len()))),&parameters[index].constant);
                                     let _ =local_symbols.set_array(&parameters[index].name, &var.values);
                                 }
                             },

@@ -1,5 +1,4 @@
-use crate::structures::{functions,value,value_source,variable,parameter,node_data};
-use crate::node;
+use crate::structures::{node_data, value, value_source, variable};
 
 #[derive(PartialEq,Clone,Debug)]
 pub struct Node{
@@ -9,8 +8,8 @@ pub struct Node{
 #[derive(PartialEq,Clone,Debug)]
 pub enum NodeType{
     VoidNode, //Node for the case their is not else instruction in the if node
-    Popnode {ide:value_source::Identifier}, //Node for Pop instruction
-    Copynode {ide:value_source::Identifier}, //Node for copy instruction
+    Popnode {ide:Box<value_source::Identifier>}, //Node for Pop instruction
+    Copynode {ide:Box<value_source::Identifier>}, //Node for copy instruction
     Pushnode {value:Box<value_source::ValueSource>}, //Node for push instruction
     PrintNode{ln:bool,newline:bool}, //Node for print instruction
     IfNode{data:Box<node_data::IfData>}, //Node for if instruction
@@ -19,13 +18,13 @@ pub enum NodeType{
     ArrNode {data: Box<node_data::ArrData>},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
-    FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType},
+    FunctionNode{data:Box<node_data::FunctionData>},
     ReturnNode{value:Box<value::ReturnValue>}, //Node for return instruction
-    DoNode{name: String,sublevels: Vec<String>,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
-    IncrementNode{ide:Option<value_source::Identifier>}, //Node for instruction increment
-    DecrementNode{ide:Option<value_source::Identifier>}, //Node for instruction decrement
-    LenNode{ide:String},//Node for distance node
-    IncludeNode{file:String},
+    DoNode{data: Box<node_data::DoData>}, //Node for do instruction
+    IncrementNode{ide:Box<Option<value_source::Identifier>>}, //Node for instruction increment
+    DecrementNode{ide:Box<Option<value_source::Identifier>>}, //Node for instruction decrement
+    LenNode{ide:Box<str>},//Node for distance node
+    IncludeNode{file:Box<str>},
     AddNode, //Node for add instruction
     SubNode, //Node for sub instruction
     MultNode, //Node for mult instruction

@@ -75,7 +75,7 @@ fn format_duration(duration:Duration)->String{
 }
 
 //Function to analize and reproduce all the code
-pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolTable>,included_files: &mut HashSet<PathBuf>)->Result<bool,error::Error>{
+pub fn execute_file(file: &str,given_symbol:Option<&mut symbol_table::SymbolTable>,included_files: &mut HashSet<PathBuf>)->Result<bool,error::Error>{
     //Normalice the pathh
     let canonical_path = match fs::canonicalize(file) {
         Ok(path) => path,
@@ -91,7 +91,7 @@ pub fn execute_file(file: &String,given_symbol:Option<&mut symbol_table::SymbolT
         return Ok(true);
     }
     
-    let file_name = Path::new(file).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| file.clone());
+    let file_name = Path::new(file).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| file.to_string());
 
     //Getting the code 
     let code=match fs::read_to_string(file){

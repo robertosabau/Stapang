@@ -145,6 +145,6 @@ fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
         };
         return Err(error);
     }
-    node=node::Node{kind:node::NodeType::IncludeNode { file:file.to_string()},line};
+    node=node::Node{kind:node::NodeType::IncludeNode { file:file.into_boxed_str()},line};
     Ok(node)
 }

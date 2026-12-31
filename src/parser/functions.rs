@@ -1,4 +1,4 @@
-use crate::structures::{node,tokens,functions,parameter,variable,value,value_source};
+use crate::structures::{functions, node, node_data, parameter, tokens, value, value_source, variable};
 use crate::errors::parser_error;
 use crate::parser::{comprobations,getters};
 
@@ -146,7 +146,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         Err(err) => return Err(err),
     };
     node=node::Node {
-        kind: node::NodeType::FunctionNode { name, parameters, return_value: kind,actions:nodes }, 
+        kind: node::NodeType::FunctionNode { data:Box::new(node_data::FunctionData{name,parameters,return_value:kind,actions:nodes})}, 
         line
     };
     Ok(node)
@@ -331,6 +331,6 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         };
         return Err(error);
     }
-    node=node::Node{kind: node::NodeType::DoNode { name,sublevels, arguments: parameters },line};
+    node=node::Node{kind: node::NodeType::DoNode { data: Box::new(node_data::DoData { name, sublevels, arguments: parameters }) },line};
     Ok(node)
 }

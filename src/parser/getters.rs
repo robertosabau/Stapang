@@ -145,7 +145,7 @@ pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &
     if !comprobations::there_is_a_type(&mut kind, token, tokens, index){
         return Err(parser_error::ErrorType::TypeExpected);
     }
-    Ok(parameter::Parameter::new(name,kind,style,constant))
+    Ok(parameter::Parameter::new(name.into_boxed_str(),kind,style,constant))
 }
 
 //Function to get a block of code, checking from 

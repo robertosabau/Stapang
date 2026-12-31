@@ -23,9 +23,9 @@ pub fn is_pop_or_copy(token:&mut tokens::Token,tokens: &[tokens::Token],index: &
     }
     //Case is pop instruction
     let kind = if instruction == tokens::TokenType::Pop {
-        node::NodeType::Popnode { ide: kind }
+        node::NodeType::Popnode { ide: Box::new(kind) }
     } else {
-        node::NodeType::Copynode { ide: kind }
+        node::NodeType::Copynode { ide: Box::new(kind) }
     };
     Ok(node::Node {kind,line,})
     
@@ -135,11 +135,11 @@ pub fn is_increment_or_decrement(token: &mut tokens::Token,tokens: &[tokens::Tok
         Some(ide)
     };
     if increment{
-        node=node::Node{kind:node::NodeType::IncrementNode { ide: kind },line};
+        node=node::Node{kind:node::NodeType::IncrementNode { ide: Box::new(kind) },line};
         return Ok(node);
     }
     else{
-        node=node::Node{kind:node::NodeType::DecrementNode { ide: kind },line};
+        node=node::Node{kind:node::NodeType::DecrementNode { ide: Box::new(kind) },line};
         return Ok(node);
     }
 

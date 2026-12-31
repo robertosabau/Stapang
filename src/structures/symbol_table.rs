@@ -55,7 +55,7 @@ impl SymbolTable{
         return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.functions.contains_key(ide);
     }
     //Checks if is a variable
-    pub fn is_variable(&self,ide:&String)->bool{
+    pub fn is_variable(&self,ide:&str)->bool{
         self.variables.contains_key(ide)
     }
     //Added variable in symbol table
@@ -124,7 +124,7 @@ impl SymbolTable{
         Ok(true)
     }
     //Set an array all his values
-    pub fn set_array(&mut self, name:&str,values:&Vec<value::Value>)->Result<bool,evaluator_error::ErrorType>{
+    pub fn set_array(&mut self, name:&str,values:&[value::Value])->Result<bool,evaluator_error::ErrorType>{
         let array=match self.arrays.get_mut(&name.to_string()){
             Some(array) => array,
             None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.to_string() }),
@@ -182,7 +182,7 @@ impl SymbolTable{
         if self.functions.contains_key(&name.to_string()){
             return Err(evaluator_error::ErrorType::SymbolRedefined { name:name.to_string() });
         }
-        self.functions.insert(name.to_string(),functions::Function {parameters, return_value,actions });
+        self.functions.insert(name.to_string(),functions::Function {parameters:parameters.into_boxed_slice(), return_value:return_value,actions:actions.into_boxed_slice() });
         Ok(true)
     }
     //Check if is a function

@@ -15,8 +15,8 @@ pub fn evaluation(nodes:Vec<node::Node>,file:&String,given_symbols:Option<&mut S
     //Loop for get all the symbols declared in the code
     for node in &nodes{
         match node.kind{
-            node::NodeType::FunctionNode { ref name, ref parameters, ref return_value,ref actions }=>{
-                match symbols.add_function(name, parameters.to_vec(),actions.to_vec(), return_value.clone()){
+            node::NodeType::FunctionNode { ref data }=>{
+                match symbols.add_function(&data.name, data.parameters.to_vec(),data.actions.to_vec(), data.return_value.clone()){
                     Ok(_) => continue,
                     Err(err) => return Err(error::Error::Evaluator { error:evaluator_error::EvaluatorError{kind:err,line:node.line,file:file.clone()}}),
                 }
@@ -289,8 +289,8 @@ pub fn evaluate_nodes(nodes:&Vec<node::Node>,mut symbols:&mut SymbolTable,file:&
                     },
                 }
             },
-            node::NodeType::DoNode { name,sublevels, arguments } =>{
-                match functions::do_traitment(symbols, &name, &arguments,node.line,file,&sublevels){
+            node::NodeType::DoNode { data } =>{
+                match functions::do_traitment(symbols, &data.name, &data.arguments,node.line,file,&data.sublevels){
                     Ok(_) => {},
                     Err(err) => return Err(err),
                 }

@@ -3,11 +3,11 @@ use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]
 pub struct Function{
-    pub parameters:Vec<parameter::Parameter>,
-    pub actions:Vec<node::Node>,
+    pub parameters:Box<[parameter::Parameter]>,
+    pub actions:Box<[node::Node]>,
     pub return_value:FunctionReturnType
 }
-#[derive(PartialEq,Clone,Debug)]
+#[derive(PartialEq,Clone,Debug,Copy)]
 pub enum FunctionReturnType{
     Uint,
     Int,
