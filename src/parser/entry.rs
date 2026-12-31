@@ -55,7 +55,7 @@ pub fn generate_node(mut token:&mut tokens::Token,tokens: &[tokens::Token],mut i
 
 //Function for all the instruction without parameters
 fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String) -> Result<node::Node, parser_error::ParserError> {
-    let mut node_tokens: Vec<tokens::Token> = Vec::new();
+    let line:u32=token.line;
     let node: node::Node;
     let node_kind;
 
@@ -68,7 +68,6 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
 
             if *index + 1 < tokens.len() && tokens[*index + 1].kind == tokens::TokenType::NEL {
                 *index += 1;
-                node_tokens.push(tokens[*index].clone());
                 nl = true;
             }
 
@@ -96,7 +95,7 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
         }
     }
 
-    if !comprobations::check_if_is_token(tokens::TokenType::EOL, token, tokens, index, &mut node_tokens) {
+    if !comprobations::check_if_is_token(tokens::TokenType::EOL, token, tokens, index) {
         return Err(parser_error::ParserError {
             kind: parser_error::ErrorType::SemiColonExpected,
             line: token.line,
@@ -104,11 +103,10 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
         });
     }
 
-    node_tokens.push(tokens[*index].clone());
 
     node = node::Node {
         kind: node_kind,
-        tokens: node_tokens,
+        line: line,
     };
 
     Ok(node)
@@ -116,11 +114,11 @@ fn generic_comprobation(kind: &tokens::TokenType,token: &mut tokens::Token,token
 
 //Function to detected include instruction
 fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,actual_file:String)->Result<node::Node,parser_error::ParserError>{
-    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+    let line:u32=token.line;
     let node: node::Node;
     let file;
     //Checking if there is a token
-    if !there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::StringExpected ,
             line: token.line,
@@ -139,7 +137,7 @@ fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
             return Err(error);}
     }
     //Checking if the next token is a semicolon
-    if !comprobations::check_if_is_token(tokens::TokenType::EOL, token, tokens, index, &mut node_tokens){
+    if !comprobations::check_if_is_token(tokens::TokenType::EOL, token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
@@ -147,6 +145,6 @@ fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
         };
         return Err(error);
     }
-    node=node::Node{kind:node::NodeType::IncludeNode { file:file.to_string()},tokens:node_tokens};
+    node=node::Node{kind:node::NodeType::IncludeNode { file:file.to_string()},line};
     Ok(node)
 }

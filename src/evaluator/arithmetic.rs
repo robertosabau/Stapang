@@ -237,7 +237,7 @@ pub fn increment_decrement_tractment(symbols:&mut SymbolTable,ide:&Option<value_
         Some(identifier) =>{
             match identifier{
                 value_source::Identifier::Variable(name) =>{
-                    match symbols.set_variable_value(&name,value){
+                    match symbols.set_variable_value(name,value){
                         Ok(_) =>{},
                         Err(error) => return Err(error),
                     };

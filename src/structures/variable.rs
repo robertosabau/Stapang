@@ -53,7 +53,7 @@ impl Variable{
         match (self.kind.clone(),val.kind){
             //Case string value and string variable
             (VariableType::Text,value::ValueType::Text(val))=>{
-                return Ok(value::Value::set_as_text(val));
+                return Ok(value::Value::set_as_text(val.to_string()));
             }
             //Case boolean value and boolean variable
             (VariableType::Boolean,value::ValueType::Boolean(val))=>{

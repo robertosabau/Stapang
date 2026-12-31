@@ -1,4 +1,5 @@
 use crate::structures::value_source;
+use std::rc::Rc;
 
 #[derive(Clone,PartialEq,Debug)]
 pub struct Value{
@@ -6,7 +7,7 @@ pub struct Value{
 }
 #[derive(PartialEq,Clone,Debug)]
 pub enum ValueType{
-    Text(String),
+    Text(Rc<String>),
     UInt(usize),
     Int(i64),
     Float(f64),
@@ -75,7 +76,7 @@ impl Value{
     //Create a text value
     pub fn set_as_text(value:String)->Self{
         Self {
-            kind: ValueType::Text(value)
+            kind: ValueType::Text(Rc::new(value))
         }
     }
 }

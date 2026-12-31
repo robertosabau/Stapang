@@ -3,10 +3,10 @@ use crate::errors::parser_error;
 use crate::parser::{comprobations,entry};
 
 //Function to get a identifier
-pub fn get_identifier(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<value_source::Identifier,parser_error::ParserError>{
+pub fn get_identifier(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String)->Result<value_source::Identifier,parser_error::ParserError>{
     let name;
     //Checking if there is a token
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
@@ -27,15 +27,15 @@ pub fn get_identifier(token:&mut tokens::Token,tokens: &[tokens::Token],index: &
         }
     }
     //Checking if the 
-    if comprobations::check_if_is_token(tokens::TokenType::OBR,token, tokens, index, &mut node_tokens){
+    if comprobations::check_if_is_token(tokens::TokenType::OBR,token, tokens, index){
         let source;
         //Getting posiiton of array
-        match get_position_array(token, tokens, index, &mut node_tokens,file.clone()){
+        match get_position_array(token, tokens, index,file.clone()){
             Ok(sour) =>source=sour,
             Err(error) => return Err(error),
         }
         //Checking if there is the closing bracked
-        if !comprobations::check_if_is_token(tokens::TokenType::CBR,token,tokens,index,&mut node_tokens){
+        if !comprobations::check_if_is_token(tokens::TokenType::CBR,token,tokens,index){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseBrakectExpected,
                 line: token.line,
@@ -44,19 +44,19 @@ pub fn get_identifier(token:&mut tokens::Token,tokens: &[tokens::Token],index: &
             return Err(error);
         }
         //Return identifier
-        return Ok(value_source::Identifier::Array { name, position:source });
+        return Ok(value_source::Identifier::Array { name:name.into_boxed_str(), position:source });
     }
     else {
         *index -= 1;
-        return Ok(value_source::Identifier::Variable(name));
+        return Ok(value_source::Identifier::Variable(name.into_boxed_str()));
     }
 
 }
 
 //Function to get position in a array
-pub fn get_position_array(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,node_tokens:&mut Vec<tokens::Token>,file:String)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
+pub fn get_position_array(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String)->Result<Box<value_source::ValueSource>,parser_error::ParserError>{
     //Checking if there is a token
-    if !comprobations::there_is_a_token(token, tokens, index, node_tokens) {
+    if !comprobations::there_is_a_token(token, tokens, index) {
         let error = parser_error::ParserError {
             kind: parser_error::ErrorType::NumberExpected,
             line: token.line,
@@ -93,7 +93,7 @@ pub fn get_position_array(token:&mut tokens::Token,tokens: &[tokens::Token],inde
     else{
         *index-=1;
         //Checking if is an identifiier
-        match get_identifier(token, tokens, index, node_tokens,file.clone()){
+        match get_identifier(token, tokens, index,file.clone()){
             Ok(identifier) => return Ok(Box::new(value_source::ValueSource::Identifier(identifier))),
             Err(error) => return Err(error),
         }
@@ -101,7 +101,7 @@ pub fn get_position_array(token:&mut tokens::Token,tokens: &[tokens::Token],inde
 }
 
 //Function to get a parameter
-pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>)->Result<parameter::Parameter,parser_error::ErrorType>{
+pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize)->Result<parameter::Parameter,parser_error::ErrorType>{
     let name:String;
     let mut constant=false;
     let mut kind=variable::VariableType::Any;
@@ -113,7 +113,7 @@ pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &
     };
 
     //Checking if there is an token
-    if !comprobations::check_if_is_token(tokens::TokenType::OBR,token, tokens, index, &mut node_tokens){
+    if !comprobations::check_if_is_token(tokens::TokenType::OBR,token, tokens, index){
         return Err(parser_error::ErrorType::IdentifierExpected);
 
     };
@@ -123,7 +123,7 @@ pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &
         tokens::TokenType::Const=>{
             constant=true;
             //Checking if there is a token
-            if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+            if !comprobations::there_is_a_token(token, tokens, index){
                 return Err(parser_error::ErrorType::IdentifierExpected);
             }
     //Checking type
@@ -138,18 +138,18 @@ pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &
         }
     }
     //Checking if there is an colon to enter the type of the variable
-    if !comprobations::check_if_is_token(tokens::TokenType::COL,token, tokens, index, &mut node_tokens){
+    if !comprobations::check_if_is_token(tokens::TokenType::COL,token, tokens, index){
         return Err(parser_error::ErrorType::ColonExpected);
     }
     //Checking if there is an type for the array
-    if !comprobations::there_is_a_type(&mut kind, token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_type(&mut kind, token, tokens, index){
         return Err(parser_error::ErrorType::TypeExpected);
     }
     Ok(parameter::Parameter::new(name,kind,style,constant))
 }
 
 //Function to get a block of code, checking from 
-pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:&String)->Result<Vec<node::Node>,parser_error::ParserError>{
+pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:&String)->Result<Vec<node::Node>,parser_error::ParserError>{
     let mut nodes:Vec<node::Node>=Vec::new();
     //Checking if there is a open parenthesis
     if token.kind!=tokens::TokenType::OCB{
@@ -161,7 +161,7 @@ pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: 
         return Err(error);
     }
     //Checking if there is not a token
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseBrakectExpected,
             line: token.line,
@@ -182,7 +182,7 @@ pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: 
         //Reduce index to adjust the index
         *index-=1;
         //Checking if there is a token
-        if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+        if !comprobations::there_is_a_token(token, tokens, index){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseCurvyBrackedExpected,
                 line: token.line,
@@ -204,7 +204,7 @@ pub fn get_block_code(token: &mut tokens::Token,tokens: &[tokens::Token],index: 
 
 
 //Function to get the value source
-pub fn get_value_source(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<value_source::ValueSource,parser_error::ParserError>{
+pub fn get_value_source(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String)->Result<value_source::ValueSource,parser_error::ParserError>{
     //Match to know which value we have
     match token.kind{
         tokens::TokenType::True =>{
@@ -226,7 +226,7 @@ pub fn get_value_source(token: &mut tokens::Token,tokens: &[tokens::Token],index
         tokens::TokenType::Ide{..}=>{
             *index-=1;
             //match to get the identifier
-            match get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
+            match get_identifier(token, tokens, index,file.clone()){
                 Ok(ide) => return Ok(value_source::ValueSource::Identifier(ide)),
                 Err(error) => return Err(error),
             }

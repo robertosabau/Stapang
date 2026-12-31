@@ -4,14 +4,14 @@ use crate::parser::{comprobations,getters};
 
 //Function to detect function instruction
 pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:&String)->Result<node::Node,parser_error::ParserError>{
-    let mut node_tokens:Vec<tokens::Token>=Vec::new();
+    let line=token.line;
     let node: node::Node;
     let nodes:Vec<node::Node>;
     let name:String;
     let kind:functions::FunctionReturnType;
     let mut parameters:Vec<parameter::Parameter>=Vec::new();
     //Checking if there is a token
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
@@ -32,7 +32,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         }
     }
     //Checking if there is a open parenthesis
-    if !comprobations::check_if_is_token(tokens::TokenType::OPA, token, tokens, index, &mut node_tokens){
+    if !comprobations::check_if_is_token(tokens::TokenType::OPA, token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenParenthesisExpected ,
             line: token.line,
@@ -40,7 +40,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         };
         return Err(error);
     }
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected,
             line: token.line,
@@ -49,12 +49,12 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         return Err(error);
     }
     while token.kind!=tokens::TokenType::CPA{
-        match getters::get_parameter(token,tokens,index,&mut node_tokens){
+        match getters::get_parameter(token,tokens,index){
           Ok(parameter)=>parameters.push(parameter),
           Err(err) =>return Err(parser_error::ParserError{kind:err,line:token.line,file:file.clone()}),
         }
         //Checking if there is a token
-        if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+        if !comprobations::there_is_a_token(token, tokens, index){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseParenthesisExpected,
                 line: token.line,
@@ -65,7 +65,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         match token.kind{
             tokens::TokenType::COM=>{
                 //Checking if there is another token
-                if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+                if !comprobations::there_is_a_token(token, tokens, index){
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CloseParenthesisExpected,
                     line: token.line,
@@ -95,7 +95,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         return Err(error);
     }
     //Checking if there is not a token
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::OpenCurvyBrackedExpected,
             line: token.line,
@@ -110,7 +110,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
         },
         tokens::TokenType::COL=>{
             let mut type_kind=variable::VariableType::Any;
-            if !comprobations::there_is_a_type(&mut type_kind, token, tokens, index, &mut node_tokens){
+            if !comprobations::there_is_a_type(&mut type_kind, token, tokens, index){
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::TypeExpected,
                     line: token.line,
@@ -127,7 +127,7 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
                 variable::VariableType::Any => kind=functions::FunctionReturnType::Any,
             }
             //Checking if their is an open curvy bracked to start the secuence of sentences of the while
-            if !comprobations::check_if_is_token(tokens::TokenType::OCB,token, tokens, index, &mut node_tokens){
+            if !comprobations::check_if_is_token(tokens::TokenType::OCB,token, tokens, index){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::OpenCurvyBrackedExpected ,
                 line: token.line,
@@ -141,24 +141,23 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
             line: token.line,
             file:file.clone(),})
     }
-    nodes=match getters::get_block_code(token, tokens, index, &mut node_tokens,file){
+    nodes=match getters::get_block_code(token, tokens, index,file){
         Ok(list) => list,
         Err(err) => return Err(err),
     };
-    node_tokens.push(tokens[*index].clone());
     node=node::Node {
         kind: node::NodeType::FunctionNode { name, parameters, return_value: kind,actions:nodes }, 
-        tokens: node_tokens
+        line
     };
     Ok(node)
 }
 
 //Function to detect a return instruction
 pub fn is_return(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
-    let mut node_tokens: Vec<tokens::Token> = Vec::new();
+    let line=token.line;
     let node: node::Node;
     //Checking if there is not a token
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseBrakectExpected,
             line: token.line,
@@ -168,36 +167,36 @@ pub fn is_return(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut 
     }
     match token.kind{
         tokens::TokenType::EOL=>{
-            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::None },tokens:node_tokens};
+            node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::None) },line};
             return Ok(node);
         }
         tokens::TokenType::True =>{
-            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value { value: value_source::ValueSource::Literal(value::Value::set_as_true()) } },tokens:node_tokens.clone()}
+            node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value { value: value_source::ValueSource::Literal(value::Value::set_as_true()) }) },line}
         }
         tokens::TokenType::False =>{
-            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value { value: value_source::ValueSource::Literal(value::Value::set_as_false()) } },tokens:node_tokens.clone()}
+            node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value { value: value_source::ValueSource::Literal(value::Value::set_as_false()) }) },line}
         },
         tokens::TokenType::Num{ref num_kind}=>{
             match num_kind{
                 tokens::NumberType::Uint(value) =>{ 
-                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_uint(*value))}},tokens:node_tokens.clone()}
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_uint(*value))})},line}
                 }
                 tokens::NumberType::Int(value) =>{
-                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_int(*value))}},tokens:node_tokens.clone()}
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_int(*value))})},line}
                 }
                 tokens::NumberType::Float(value) =>{
-                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_float(*value))}},tokens:node_tokens.clone()}
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_float(*value))})},line}
                 }
             }
         }
         tokens::TokenType::Str{ref value}=>{
-            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_text(value.to_string().clone()))}},tokens:node_tokens.clone()}
+            node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_text(value.to_string().clone()))})},line}
         }
         tokens::TokenType::Ide{..}=>{
             *index-=1;
             //match to get the identifier
-            match getters::get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
-                Ok(ide) =>node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Identifier(ide)}},tokens:node_tokens.clone()},
+            match getters::get_identifier(token, tokens, index,file.clone()){
+                Ok(ide) =>node=node::Node{kind:node::NodeType::ReturnNode { value: Box::new(value::ReturnValue::Value{value: value_source::ValueSource::Identifier(ide)})},line},
 
                 Err(error) => return Err(error),
             }
@@ -205,7 +204,7 @@ pub fn is_return(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut 
         _=> return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,file,}),
     }
     //Checking if there is the end of line
-    if !comprobations::check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+    if !comprobations::check_if_is_token(tokens::TokenType::EOL,token, tokens, index){
         return Err(parser_error::ParserError{kind: parser_error::ErrorType::SemiColonExpected,line: token.line,file,});
     }
     Ok(node)
@@ -213,12 +212,12 @@ pub fn is_return(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut 
 
 //Function to detect do instruction
 pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,file:String)->Result<node::Node, parser_error::ParserError>{
-    let mut node_tokens: Vec<tokens::Token> = Vec::new();
+    let line=token.line;
     let node: node::Node;
     let mut parameters:Vec<value_source::ValueSource>=Vec::new();
     let name;
     //Checking if there is a token
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
@@ -239,8 +238,8 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         }
     }
     let mut sublevels: Vec<String> = Vec::new();
-    while comprobations::there_is_a_token(token, tokens, index, &mut node_tokens)&& token.kind == tokens::TokenType::DOT{
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens) {
+    while comprobations::there_is_a_token(token, tokens, index)&& token.kind == tokens::TokenType::DOT{
+    if !comprobations::there_is_a_token(token, tokens, index) {
         return Err(parser_error::ParserError {
             kind: parser_error::ErrorType::IdentifierExpected,
             line: token.line,
@@ -269,7 +268,7 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         };
         return Err(error);
     }
-    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+    if !comprobations::there_is_a_token(token, tokens, index){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::CloseParenthesisExpected,
             line: token.line,
@@ -278,12 +277,12 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         return Err(error);
     }
     while token.kind!=tokens::TokenType::CPA{
-        match getters::get_value_source(token,tokens,index,&mut node_tokens,file.clone()){
+        match getters::get_value_source(token,tokens,index,file.clone()){
           Ok(parameter)=>parameters.push(parameter),
           Err(err) =>return Err(err),
         }
         //Checking if there is a token
-        if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+        if !comprobations::there_is_a_token(token, tokens, index){
             let error=parser_error::ParserError{
                 kind: parser_error::ErrorType::CloseParenthesisExpected,
                 line: token.line,
@@ -294,7 +293,7 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         match token.kind{
             tokens::TokenType::COM=>{
                 //Checking if there is another token
-                if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
+                if !comprobations::there_is_a_token(token, tokens, index){
                 let error=parser_error::ParserError{
                     kind: parser_error::ErrorType::CloseParenthesisExpected,
                     line: token.line,
@@ -324,7 +323,7 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         return Err(error);
     }
     //Checking if the sentence is closed with a semicolon, the end of the sentence
-    if !comprobations::check_if_is_token(tokens::TokenType::EOL,token, tokens, index, &mut node_tokens){
+    if !comprobations::check_if_is_token(tokens::TokenType::EOL,token, tokens, index){
          let error=parser_error::ParserError{
             kind: parser_error::ErrorType::SemiColonExpected ,
             line: token.line,
@@ -332,6 +331,6 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
         };
         return Err(error);
     }
-    node=node::Node{kind: node::NodeType::DoNode { name,sublevels, arguments: parameters },tokens:node_tokens};
+    node=node::Node{kind: node::NodeType::DoNode { name,sublevels, arguments: parameters },line};
     Ok(node)
 }

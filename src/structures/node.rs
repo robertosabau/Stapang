@@ -1,26 +1,26 @@
-use crate::structures::{functions,tokens,value,value_source,variable,parameter,position_pairs};
+use crate::structures::{functions,value,value_source,variable,parameter,node_data};
 use crate::node;
 
 #[derive(PartialEq,Clone,Debug)]
 pub struct Node{
     pub kind: NodeType,
-    pub tokens: Vec<tokens::Token>,
+    pub line: u32,
 }
 #[derive(PartialEq,Clone,Debug)]
 pub enum NodeType{
     VoidNode, //Node for the case their is not else instruction in the if node
     Popnode {ide:value_source::Identifier}, //Node for Pop instruction
     Copynode {ide:value_source::Identifier}, //Node for copy instruction
-    Pushnode {value:value_source::ValueSource}, //Node for push instruction
+    Pushnode {value:Box<value_source::ValueSource>}, //Node for push instruction
     PrintNode{ln:bool,newline:bool}, //Node for print instruction
-    IfNode{instructions:Vec<Node>,else_instructions:Vec<Node>}, //Node for if instruction
-    WhileNode{instructions:Vec<Node>}, //Node for while instruction
-    VarNode {name: String,kind:variable::VariableType,asing_value:Option<value_source::ValueSource>,constant:bool}, //Node for var instruction
-    ArrNode {name: String,positions:position_pairs::PositionsPair,kind:variable::VariableType,asign_value:Option<Vec<value_source::ValueSource>>,constant:bool},//Node for arr instruction
+    IfNode{data:Box<node_data::IfData>}, //Node for if instruction
+    WhileNode{instructions:Box<Vec<Node>>}, //Node for while instruction
+    VarNode {data: Box<node_data::VarData>}, //Node for var instruction
+    ArrNode {data: Box<node_data::ArrData>},//Node for arr instruction
     ReadNode {format:variable::VariableType}, //Node for read instruction
     ParseNode {format:variable::VariableType}, //Node for parse instruction
     FunctionNode{name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType},
-    ReturnNode{value:value::ReturnValue}, //Node for return instruction
+    ReturnNode{value:Box<value::ReturnValue>}, //Node for return instruction
     DoNode{name: String,sublevels: Vec<String>,arguments: Vec<value_source::ValueSource>,}, //Node for do instruction
     IncrementNode{ide:Option<value_source::Identifier>}, //Node for instruction increment
     DecrementNode{ide:Option<value_source::Identifier>}, //Node for instruction decrement

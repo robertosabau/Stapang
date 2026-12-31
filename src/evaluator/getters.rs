@@ -32,7 +32,7 @@ pub fn get_position_array(symbols:&mut SymbolTable,position: &Box<ValueSource>)-
                     //Checking if the array was defined
                     if !symbols.contains_array(name){
                         //Code for array do not found
-                        return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() });
+                        return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.to_string() });
                     }
                     match get_position_array(symbols, position){
                         Ok(num) => return Ok(num),
@@ -59,7 +59,7 @@ pub fn get_value_from_value_source(symbols:&mut SymbolTable,value:&value_source:
                     match symbols.get_variable_value(&name){
                         Ok(value) =>{
                             if value.is_a_null(){
-                                    return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.clone() });
+                                    return Err(evaluator_error::ErrorType::VariableNotInicializated { name:name.to_string() });
                                 }
                             return Ok(value);
                             }
@@ -75,7 +75,7 @@ pub fn get_value_from_value_source(symbols:&mut SymbolTable,value:&value_source:
                     match symbols.get_array_position_value(&name, index){
                         Ok(val) =>{
                             if val.is_a_null(){
-                                return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.clone(),position:index});
+                                return Err(evaluator_error::ErrorType::ArrayNotInicializated { name:name.to_string(),position:index});
                             }
                             return Ok(val);
                         }

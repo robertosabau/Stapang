@@ -1,4 +1,7 @@
 use crate::{ errors::evaluator_error, structures::value};
+
+use std::rc::Rc;
+
 //Function to make addition
 pub fn addition(val1:&value::Value,val2:&value::Value)->Result<value::Value,evaluator_error::ErrorType>{
     //Checking if any of the values are not valid
@@ -357,6 +360,6 @@ enum Pair {
     UIntegers(usize,usize),
     Integers(i64,i64),
     Floats(f64, f64),
-    Texts(String, String),
+    Texts(Rc<String>, Rc<String>),
     Booleans(bool,bool)
 }

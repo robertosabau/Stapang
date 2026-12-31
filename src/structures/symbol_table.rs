@@ -51,7 +51,7 @@ impl SymbolTable{
         self.stack.push(value);
     }
     //Checks if the identifier is used for arrays or variable
-    pub fn cointais_identifier(&self,ide:&String)->bool{
+    pub fn cointais_identifier(&self,ide:&str)->bool{
         return self.variables.contains_key(ide)||self.arrays.contains_key(ide)||self.functions.contains_key(ide);
     }
     //Checks if is a variable
@@ -59,43 +59,43 @@ impl SymbolTable{
         self.variables.contains_key(ide)
     }
     //Added variable in symbol table
-    pub fn add_variable(&mut self,name:String,kind:&variable::VariableType,constant:&bool)->Result<bool,evaluator_error::ErrorType>{
-        if self.cointais_identifier(&name){
-            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+    pub fn add_variable(&mut self,name:&str,kind:&variable::VariableType,constant:&bool)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name.to_string()){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name:name.to_string() });
         }
         let variable=variable::Variable::new(kind.clone(),*constant);
-        self.variables.insert(name, variable);
+        self.variables.insert(name.to_string(), variable);
         Ok(true)
     }
     //Added an existent variable
-    pub fn add_existent_variable(&mut self,name:String,var:variable::Variable)->Result<bool,evaluator_error::ErrorType>{
-        if self.cointais_identifier(&name){
-            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+    pub fn add_existent_variable(&mut self,name:&str,var:variable::Variable)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name.to_string()){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name:name.to_string() });
         }
-        self.variables.insert(name, var);
+        self.variables.insert(name.to_string(), var);
         Ok(true)
     }
     //Getting value from a variable
-    pub fn get_variable_value(&mut self,name:&String)->Result<value::Value,evaluator_error::ErrorType>{
-        let variable=match self.variables.get(name){
+    pub fn get_variable_value(&mut self,name:&str)->Result<value::Value,evaluator_error::ErrorType>{
+        let variable=match self.variables.get(&name.to_string()){
             Some(variable) => variable,
-            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.to_string() }),
         };
         Ok(variable.get_value())
     }
     //Get the variable
-    pub fn get_variable(&mut self,name:&String)->Result<variable::Variable,evaluator_error::ErrorType>{
-        let variable=match self.variables.get(name){
+    pub fn get_variable(&mut self,name:&str)->Result<variable::Variable,evaluator_error::ErrorType>{
+        let variable=match self.variables.get(&name.to_string()){
             Some(variable) => variable,
-            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.to_string() }),
         };
         Ok(variable.clone())
     }
     //Putting a value in a variable
-    pub fn set_variable_value(&mut self,name:&String,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
-        let variable=match self.variables.get_mut(name){
+    pub fn set_variable_value(&mut self,name:&str,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
+        let variable=match self.variables.get_mut(&name.to_string()){
             Some(var) => var,
-            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.to_string() }),
         };
         match variable.set_value(val){
             Ok(_) => Ok(true),
@@ -104,13 +104,13 @@ impl SymbolTable{
     }
 
     //Checking if the array exists
-    pub fn contains_array(&self,arr:&String)->bool{
+    pub fn contains_array(&self,arr:&str)->bool{
         return self.arrays.contains_key(arr);
     }
     //Added array in symbol table
-    pub fn add_array(&mut self,name:String,kind:&variable::VariableType,positions:&Box<value_source::ValueSource>,constant:&bool)->Result<bool,evaluator_error::ErrorType>{
-        if self.cointais_identifier(&name){
-            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+    pub fn add_array(&mut self,name:&str,kind:&variable::VariableType,positions:&Box<value_source::ValueSource>,constant:&bool)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(&name.to_string()){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name:name.to_string() });
         }
         let array=match getters::get_position_array(&mut *self, &positions){
             Ok(pos) => {
@@ -120,14 +120,14 @@ impl SymbolTable{
                 }},
             Err(error) => return Err(error),
         };
-        self.arrays.insert(name, array);
+        self.arrays.insert(name.to_string(), array);
         Ok(true)
     }
     //Set an array all his values
-    pub fn set_array(&mut self, name:&String,values:&Vec<value::Value>)->Result<bool,evaluator_error::ErrorType>{
-        let array=match self.arrays.get_mut(name){
+    pub fn set_array(&mut self, name:&str,values:&Vec<value::Value>)->Result<bool,evaluator_error::ErrorType>{
+        let array=match self.arrays.get_mut(&name.to_string()){
             Some(array) => array,
-            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.to_string() }),
         };
         for i in 0..values.len(){
             match array.set_value(values[i].clone(),i){
@@ -138,26 +138,26 @@ impl SymbolTable{
         Ok(true)
     }
     //Added array in symbol table
-    pub fn add_existent_array(&mut self,name:String,arr:array::Array)->Result<bool,evaluator_error::ErrorType>{
-        if self.cointais_identifier(&name){
-            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+    pub fn add_existent_array(&mut self,name:&str,arr:array::Array)->Result<bool,evaluator_error::ErrorType>{
+        if self.cointais_identifier(name){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name:name.to_string() });
         }
-        self.arrays.insert(name, arr);
+        self.arrays.insert(name.to_string(), arr);
         Ok(true)
     }
     //Get the variable
-    pub fn get_array(&mut self,name:&String)->Result<array::Array,evaluator_error::ErrorType>{
-        let array=match self.arrays.get(name){
+    pub fn get_array(&mut self,name:&str)->Result<array::Array,evaluator_error::ErrorType>{
+        let array=match self.arrays.get(&name.to_string()){
             Some(array) => array,
-            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::VariableNotDefined { name:name.to_string() }),
         };
         Ok(array.clone())
     }
     //Getting value from a array position
-    pub fn get_array_position_value(&self,name:&String,position: usize)->Result<value::Value,evaluator_error::ErrorType>{
-        let array =match self.arrays.get(name){
+    pub fn get_array_position_value(&self,name:&str,position: usize)->Result<value::Value,evaluator_error::ErrorType>{
+        let array =match self.arrays.get(&name.to_string()){
             Some(array) => array,
-            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.to_string() }),
         };
         let value=match array.get_value(position.clone()){
             Ok(val) => val,
@@ -166,10 +166,10 @@ impl SymbolTable{
         Ok(value)
     }
     //Putting a value in a position in an array
-    pub fn set_array_position_value(&mut self,name:&String,position: usize,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
-        let array=match self.arrays.get_mut(name){
+    pub fn set_array_position_value(&mut self,name:&str,position: usize,val:value::Value)->Result<bool,evaluator_error::ErrorType>{
+        let array=match self.arrays.get_mut(&name.to_string()){
             Some(arr) => arr,
-            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.clone() }),
+            None => return Err(evaluator_error::ErrorType::ArrayNotDefined { name:name.to_string() }),
         };
         match array.set_value(val,position){
             Ok(_) => Ok(true),
@@ -178,15 +178,15 @@ impl SymbolTable{
     }
 
     //Add a function
-    pub fn add_function(&mut self,name:String,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
-        if self.functions.contains_key(&name){
-            return Err(evaluator_error::ErrorType::SymbolRedefined { name });
+    pub fn add_function(&mut self,name:&str,parameters:Vec<parameter::Parameter>,actions:Vec<node::Node>,return_value:functions::FunctionReturnType)->Result<bool,evaluator_error::ErrorType>{
+        if self.functions.contains_key(&name.to_string()){
+            return Err(evaluator_error::ErrorType::SymbolRedefined { name:name.to_string() });
         }
-        self.functions.insert(name,functions::Function {parameters, return_value,actions });
+        self.functions.insert(name.to_string(),functions::Function {parameters, return_value,actions });
         Ok(true)
     }
     //Check if is a function
-    pub fn is_function(&self,ide:&String)->bool{
+    pub fn is_function(&self,ide:&str)->bool{
         if self.functions.contains_key(ide){
             let symbol=self.functions.get(ide).unwrap();
             return matches!(*symbol, functions::Function { .. });
@@ -194,7 +194,7 @@ impl SymbolTable{
         false
     }
     //Get a function
-    pub fn get_function(&self,ide:&String)->Option<functions::Function>{
+    pub fn get_function(&self,ide:&str)->Option<functions::Function>{
         if !self.is_function(ide){
             return None;
         }

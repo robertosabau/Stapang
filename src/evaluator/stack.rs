@@ -10,7 +10,7 @@ pub fn copy_traitment(ide:&value_source::Identifier,symbols:&mut SymbolTable)->R
     };
     match ide{
         value_source::Identifier::Variable(name) =>{
-            match symbols.set_variable_value(&name, value){
+            match symbols.set_variable_value(name, value){
                 Ok(_) => return Ok(true),
                 Err(error) => return Err(error),
             }
@@ -98,23 +98,23 @@ pub fn parse_traitment(symbols:&mut SymbolTable,format:&variable::VariableType)-
         (value::ValueType::Text(text), variable::VariableType::Float) =>{
             match text.parse::<f64>(){
                 Ok(num) => value::Value::set_as_float(num),
-                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("float")}),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.to_string(), format: String::from("float")}),
             }
         },
         //Original is a text and we want a boolean
-        (value::ValueType::Text(text), variable::VariableType::Boolean) => value::Value::set_as_bool(text!=""),
+        (value::ValueType::Text(text), variable::VariableType::Boolean) => value::Value::set_as_bool(**text!=""),
         //Original is a text and we want an int
         (value::ValueType::Text(text), variable::VariableType::Int) =>{
             match text.parse::<i64>(){
                 Ok(num) => value::Value::set_as_int(num),
-                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("int")}),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.to_string(), format: String::from("int")}),
             }
         },
         //Original is a text and we want an uint
         (value::ValueType::Text(text), variable::VariableType::UInt) => {
             match text.parse::<usize>(){
                 Ok(num) => value::Value::set_as_uint(num),
-                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.clone(), format: String::from("uint")}),
+                Err(_) => return Err(evaluator_error::ErrorType::ConversionError { value: text.to_string(), format: String::from("uint")}),
             }
         },
         //Original is an uint and we want a text

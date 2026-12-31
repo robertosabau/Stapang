@@ -28,14 +28,14 @@ pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:&Vec<value_s
 
     //Checking if the name is a variable
     if symbols.is_variable(name){
-        let _=local_symbols.add_existent_variable(name.clone(), match symbols.get_variable(name){
+        let _=local_symbols.add_existent_variable(name, match symbols.get_variable(name){
             Ok(var) => var,
             Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file:file.clone()}),
         });
     }
     //Checking if the name is a array
     if symbols.contains_array(name){
-        let _=local_symbols.add_existent_array(name.clone(), match symbols.get_array(name){
+        let _=local_symbols.add_existent_array(name, match symbols.get_array(name){
             Ok(arr) => arr,
             Err(err) =>return Err(evaluator_error::EvaluatorError{kind:err,line,file:file.clone()}),
         });
@@ -99,7 +99,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                     (value::ValueType::Float(_), variable::VariableType::Any)|
                     (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
                     (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
-                        match local_symbols.add_variable(parameters[index].name.clone(), &parameters[index].kind,&parameters[index].constant){
+                        match local_symbols.add_variable(&parameters[index].name, &parameters[index].kind,&parameters[index].constant){
                             Ok(_)=>{},
                             Err(_)=>return false,
                         }
@@ -131,7 +131,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                                     (value::ValueType::Float(_), variable::VariableType::Any)|
                                     (value::ValueType::Boolean(_), variable::VariableType::Boolean)|
                                     (value::ValueType::Boolean(_), variable::VariableType::Any) =>{
-                                        match local_symbols.add_variable(parameters[index].name.clone(), &parameters[index].kind,&parameters[index].constant){
+                                        match local_symbols.add_variable(&parameters[index].name, &parameters[index].kind,&parameters[index].constant){
                                             Ok(_)=>{},
                                             Err(_)=>return false,
                                         }
@@ -158,7 +158,7 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
                         match symbols.get_array(&name){
                             Ok(var) => {
                                 if var.kind==parameters[index].kind{
-                                    let _=local_symbols.add_array(parameters[index].name.clone(), &parameters[index].kind,&Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.positions))),&parameters[index].constant);
+                                    let _=local_symbols.add_array(&parameters[index].name, &parameters[index].kind,&Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(var.positions))),&parameters[index].constant);
                                     let _ =local_symbols.set_array(&parameters[index].name, &var.values);
                                 }
                             },
@@ -187,7 +187,7 @@ fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>
             return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
         }
         let func=match sublevels[0].as_str(){
-            "len"=>internal_functions::fuction_len(name,token),
+            "len"=>internal_functions::fuction_len(name),
             _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: name.clone(), function: sublevels[0].clone() },line,file}),
         };
         if sublevels.len()==1{
@@ -204,7 +204,7 @@ fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>
             return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::FunctionExpected,line,file});
         }
         let func=match sublevels[0].as_str(){
-            "len"=>internal_functions::fuction_len(name,token),
+            "len"=>internal_functions::fuction_len(name),
             _=>return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::DoesNotImplement { origin: name.clone(), function: sublevels[0].clone() },line,file}),
         };
         if sublevels.len()==1{

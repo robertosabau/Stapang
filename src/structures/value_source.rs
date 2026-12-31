@@ -6,9 +6,9 @@ pub enum ValueSource{
 }
 #[derive(PartialEq,Clone,Debug)]
 pub enum Identifier{
-    Variable(String),
+    Variable(Box<str>),
     Array{
-        name:String,
+        name:Box<str>,
         position:Box<ValueSource>,
     },
 }

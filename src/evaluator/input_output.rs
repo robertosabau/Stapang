@@ -15,10 +15,10 @@ pub fn print_traitment(symbols:&mut SymbolTable,jump:&bool,nl:&bool)->Result<boo
     };
     let text=match value.kind{
         value::ValueType::Text(text) =>text,
-        value::ValueType::Float(num) =>num.to_string(),
-        value::ValueType::Int(num) =>num.to_string(),
-        value::ValueType::UInt(num) =>num.to_string(),
-        value::ValueType::Boolean(bool) =>bool.to_string(),
+        value::ValueType::Float(num) =>num.to_string().into(),
+        value::ValueType::Int(num) =>num.to_string().into(),
+        value::ValueType::UInt(num) =>num.to_string().into(),
+        value::ValueType::Boolean(bool) =>bool.to_string().into(),
         value::ValueType::Null => return Ok(false),
     };
     //Printing the value that was in the first position of the stack, with line jump in case is println

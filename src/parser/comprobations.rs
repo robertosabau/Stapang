@@ -2,14 +2,13 @@ use crate::structures::{tokens,variable};
 
 
 //Function to check if there is the token we want
-pub fn check_if_is_token(kind:tokens::TokenType,token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->bool{
-    return there_is_a_token(token, tokens, index, node_tokens)&&token.kind==kind;
+pub fn check_if_is_token(kind:tokens::TokenType,token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize)->bool{
+    return there_is_a_token(token, tokens, index)&&token.kind==kind;
 }
 //Function to check if there is another token after the actual
-pub fn there_is_a_token(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->bool{
+pub fn there_is_a_token(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize)->bool{
     if *index+1<tokens.len(){
         *index+=1;
-        node_tokens.push(tokens[*index].clone());
         *token = tokens[*index].clone();
         return true;
     }else{
@@ -17,8 +16,8 @@ pub fn there_is_a_token(token:&mut tokens::Token,tokens:&[tokens::Token],index: 
     }
 }
 //Function to check if there is a type of data
-pub fn there_is_a_type(kind:&mut variable::VariableType,token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->bool{
-    if !there_is_a_token(token, tokens, index,node_tokens){
+pub fn there_is_a_type(kind:&mut variable::VariableType,token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize)->bool{
+    if !there_is_a_token(token, tokens, index){
         return false;
     }
     //Checking if the tokens is a type of data
@@ -37,8 +36,8 @@ pub fn there_is_a_type(kind:&mut variable::VariableType,token:&mut tokens::Token
 }
 
 //Function to check if there is an value to push
-pub fn there_is_a_value(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,node_tokens:&mut Vec<tokens::Token>)->bool{
-    if !there_is_a_token(token, tokens, index,node_tokens){
+pub fn there_is_a_value(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize)->bool{
+    if !there_is_a_token(token, tokens, index){
         return false;
     }
     //Checking if the tokens is a value can you get
