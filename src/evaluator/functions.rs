@@ -6,7 +6,7 @@ use crate::internal_declarations::internal_functions;
 const MAX_CALL_DEPTH:usize=1000;
 
 //Function to do the traitment of the do instruction
-pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:&Vec<value_source::ValueSource>,line:usize,file:&String,sublevels:&Vec<String>)->Result<bool,evaluator_error::EvaluatorError>{
+pub fn do_traitment(symbols:&mut SymbolTable,name:&String,arguments:&Vec<value_source::ValueSource>,line:u32,file:&String,sublevels:&Vec<String>)->Result<bool,evaluator_error::EvaluatorError>{
     if symbols.call_depth >= MAX_CALL_DEPTH {
         return Err(evaluator_error::EvaluatorError {
             kind: evaluator_error::ErrorType::MaxRecursionDepthExceeded,
@@ -173,9 +173,9 @@ fn is_correct_parameter(local_symbols:&mut SymbolTable,symbols:&mut SymbolTable,
     true
 }
 //Function to get the function to execute
-fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>,line:usize,file:String)->Result<functions::Function, evaluator_error::EvaluatorError>{
+fn resolve_function(symbols:&mut SymbolTable,name:&String,sublevels:&Vec<String>,line:u32,file:String)->Result<functions::Function, evaluator_error::EvaluatorError>{
     let mut token:Vec<tokens::Token>=Vec::new();
-    token.push(tokens::Token{kind:tokens::TokenType::Var,line:line,value:String::from("")});
+    token.push(tokens::Token{kind:tokens::TokenType::Var,line:line});
     //Checking if contains the symbol
     if !symbols.cointais_identifier(name){
         return Err(evaluator_error::EvaluatorError{kind:evaluator_error::ErrorType::SymbolNotDefined { name: name.clone() },line,file});

@@ -10,16 +10,27 @@ pub fn is_function(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mu
     let name:String;
     let kind:functions::FunctionReturnType;
     let mut parameters:Vec<parameter::Parameter>=Vec::new();
-    //Checking if there is an identifier
-    if !comprobations::check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+    //Checking if there is a token
+    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
             file:file.clone(),
         };
         return Err(error);
-    };
-    name=token.value.clone();
+    }
+    //Checking type
+    match token.kind{
+        tokens::TokenType::Ide { ref value }=>name=value.to_string(),
+        _=>{
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::IdentifierExpected ,
+                line: token.line,
+                file:file.clone(),
+            };
+            return Err(error);
+        }
+    }
     //Checking if there is a open parenthesis
     if !comprobations::check_if_is_token(tokens::TokenType::OPA, token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
@@ -168,21 +179,21 @@ pub fn is_return(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut 
         },
         tokens::TokenType::Num{ref num_kind}=>{
             match num_kind{
-                tokens::NumberType::Uint =>{ 
-                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))}},tokens:node_tokens.clone()}
+                tokens::NumberType::Uint(value) =>{ 
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_uint(*value))}},tokens:node_tokens.clone()}
                 }
-                tokens::NumberType::Int =>{
-                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))}},tokens:node_tokens.clone()}
+                tokens::NumberType::Int(value) =>{
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_int(*value))}},tokens:node_tokens.clone()}
                 }
-                tokens::NumberType::Float =>{
-                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))}},tokens:node_tokens.clone()}
+                tokens::NumberType::Float(value) =>{
+                    node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_float(*value))}},tokens:node_tokens.clone()}
                 }
             }
         }
-        tokens::TokenType::Str=>{
-            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_text(token.value.clone()))}},tokens:node_tokens.clone()}
+        tokens::TokenType::Str{ref value}=>{
+            node=node::Node{kind:node::NodeType::ReturnNode { value: value::ReturnValue::Value{value: value_source::ValueSource::Literal(value::Value::set_as_text(value.to_string().clone()))}},tokens:node_tokens.clone()}
         }
-        tokens::TokenType::Ide=>{
+        tokens::TokenType::Ide{..}=>{
             *index-=1;
             //match to get the identifier
             match getters::get_identifier(token, tokens, index, &mut node_tokens,file.clone()){
@@ -205,16 +216,28 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
     let mut node_tokens: Vec<tokens::Token> = Vec::new();
     let node: node::Node;
     let mut parameters:Vec<value_source::ValueSource>=Vec::new();
-    //Checking if there is an identifier
-    if !comprobations::check_if_is_token(tokens::TokenType::Ide,token, tokens, index, &mut node_tokens){
+    let name;
+    //Checking if there is a token
+    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
-    };
-    let name=token.value.clone();
+    }
+    //Checking type
+    match token.kind{
+        tokens::TokenType::Ide { ref value }=>name=value.to_string(),
+        _=>{
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::IdentifierExpected ,
+                line: token.line,
+                file:file.clone(),
+            };
+            return Err(error);
+        }
+    }
     let mut sublevels: Vec<String> = Vec::new();
     while comprobations::there_is_a_token(token, tokens, index, &mut node_tokens)&& token.kind == tokens::TokenType::DOT{
     if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens) {
@@ -224,16 +247,18 @@ pub fn is_do(token: &mut tokens::Token,tokens:&[tokens::Token],index: &mut usize
             file,
         });
     }
-
-    if token.kind != tokens::TokenType::Ide {
-        return Err(parser_error::ParserError {
-            kind: parser_error::ErrorType::IdentifierExpected,
-            line: token.line,
-            file,
-        });
+    //Checking type
+    match token.kind{
+        tokens::TokenType::Ide { ref value }=>sublevels.push(value.to_string()),
+        _=>{
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::IdentifierExpected ,
+                line: token.line,
+                file:file.clone(),
+            };
+            return Err(error);
+        }
     }
-
-    sublevels.push(token.value.clone());
     }
     //Checking if there is a open parenthesis
     if token.kind != tokens::TokenType::OPA {

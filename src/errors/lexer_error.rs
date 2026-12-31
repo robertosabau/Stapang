@@ -2,7 +2,7 @@ use std::fmt;
 
 pub struct LexerError{
     pub kind: ErrorType,
-    pub line: usize,
+    pub line: u32,
     pub file:String,
 }
 pub enum ErrorType{

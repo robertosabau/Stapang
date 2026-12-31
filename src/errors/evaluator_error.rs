@@ -2,7 +2,7 @@ use std::fmt;
 
 pub struct EvaluatorError{
     pub kind: ErrorType,
-    pub line: usize,
+    pub line: u32,
     pub file: String,
 }
 #[derive(PartialEq)]

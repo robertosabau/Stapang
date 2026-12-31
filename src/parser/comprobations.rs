@@ -43,7 +43,7 @@ pub fn there_is_a_value(token:&mut tokens::Token,tokens:&[tokens::Token],index: 
     }
     //Checking if the tokens is a value can you get
     match token.kind{
-        tokens::TokenType::Num{..}|tokens::TokenType::Ide|tokens::TokenType::True|tokens::TokenType::False|tokens::TokenType::Str=>return true,
+        tokens::TokenType::Num{..}|tokens::TokenType::Ide{..}|tokens::TokenType::True|tokens::TokenType::False|tokens::TokenType::Str{..}=>return true,
         _=>return false,
     }
 }

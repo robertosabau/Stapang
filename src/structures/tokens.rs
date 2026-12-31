@@ -1,10 +1,9 @@
 #[derive(Debug, Clone,PartialEq)]
 pub struct Token{
     pub kind: TokenType,
-    pub line: usize,
-    pub value: String,
+    pub line: u32,
 }
-#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord,Copy)]
+#[derive(Clone,Debug, PartialEq, PartialOrd)]
 pub enum TokenType{
     //Keyworlds instructions
     Pop, //Take out first element of the Stack
@@ -44,9 +43,9 @@ pub enum TokenType{
     And, //AND
     Or, //OR
     //Values
-    Ide, //Variable
+    Ide{value:Box<str>}, //Variable
     Num{num_kind:NumberType}, //Number
-    Str, //String
+    Str{value:Box<str>}, //String
     //Types
     FloatType, //Type for float numbers
     IntType, //Type for integers
@@ -68,9 +67,9 @@ pub enum TokenType{
     Asign, //Equal
     EOL, // End of Line
 }
-#[derive(Clone,Debug, PartialEq, Eq, PartialOrd, Ord,Copy)]
+#[derive(Clone,Debug, PartialEq, PartialOrd,Copy)]
 pub enum NumberType{
-    Uint,
-    Int,
-    Float
+    Uint(usize),
+    Int(i64),
+    Float(f64),
 }

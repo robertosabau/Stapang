@@ -1,3 +1,4 @@
+use crate::parser::comprobations::there_is_a_token;
 use crate::structures::{tokens,node};
 use crate::errors::parser_error;
 use crate::parser::{stack_management,comprobations,control_flow,functions,declarations};
@@ -118,8 +119,8 @@ fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let file;
-    //Checking if the next is not a str
-    if !comprobations::check_if_is_token(tokens::TokenType::Str, token, tokens, index, &mut node_tokens){
+    //Checking if there is a token
+    if !there_is_a_token(token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
             kind: parser_error::ErrorType::StringExpected ,
             line: token.line,
@@ -127,7 +128,16 @@ fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
         };
         return Err(error);
     }
-    file=token.value.clone();
+    match token.kind{
+        tokens::TokenType::Str { ref value }=> file=value.to_string(),
+        _=>{
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::StringExpected ,
+                line: token.line,
+                file:actual_file,
+            };
+            return Err(error);}
+    }
     //Checking if the next token is a semicolon
     if !comprobations::check_if_is_token(tokens::TokenType::EOL, token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
@@ -137,6 +147,6 @@ fn is_include(token: &mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
         };
         return Err(error);
     }
-    node=node::Node{kind:node::NodeType::IncludeNode { file },tokens:node_tokens};
+    node=node::Node{kind:node::NodeType::IncludeNode { file:file.to_string()},tokens:node_tokens};
     Ok(node)
 }

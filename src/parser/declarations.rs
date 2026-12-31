@@ -23,16 +23,28 @@ pub fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token
     }
     //Looking token kind
     match token.kind{
-        tokens::TokenType::Ide=>{},
+        tokens::TokenType::Ide{ref value}=>name=value.to_string(),
         tokens::TokenType::Const=>{
             constant=true;
-            if !comprobations::check_if_is_token(tokens::TokenType::Ide, token, tokens, index, &mut node_tokens){
+            //Checking if there is a token
+            if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
                 let error=parser_error::ParserError{
-                kind: parser_error::ErrorType::IdentifierExpected ,
-                line: token.line,
-                file,
-            };
-            return Err(error);
+                    kind: parser_error::ErrorType::IdentifierExpected ,
+                    line: token.line,
+                    file,
+                };
+                return Err(error);
+            }
+            match token.kind{
+                tokens::TokenType::Ide { ref value }=>name=value.to_string(),
+                _=>{
+                    let error=parser_error::ParserError{
+                        kind: parser_error::ErrorType::IdentifierExpected ,
+                        line: token.line,
+                        file,
+                    };
+                    return Err(error);
+                }
             }
         },
         _=>{
@@ -44,7 +56,6 @@ pub fn is_declated_instruction(token: &mut tokens::Token,tokens: &[tokens::Token
             return Err(error);
         }
     }
-    name=token.value.clone();
     if instruction==tokens::TokenType::Arr{
         //Checking if their is an open bracket to set the number of position it will have the array
         if !comprobations::check_if_is_token(tokens::TokenType::OBR,token, tokens, index, &mut node_tokens){

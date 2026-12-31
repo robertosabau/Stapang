@@ -65,7 +65,7 @@ pub fn is_push(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usi
 
 //Function for the read instruction
 pub fn is_read_or_parse(token:&mut tokens::Token,tokens:&[tokens::Token],index: &mut usize,file:String)->Result<node::Node,parser_error::ParserError>{
-    let format=token.kind;
+    let format=token.kind.clone();
     let mut node_tokens:Vec<tokens::Token>=Vec::new();
     let node: node::Node;
     let mut kind:variable::VariableType=variable::VariableType::Any;

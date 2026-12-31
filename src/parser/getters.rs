@@ -4,17 +4,28 @@ use crate::parser::{comprobations,entry};
 
 //Function to get a identifier
 pub fn get_identifier(token:&mut tokens::Token,tokens: &[tokens::Token],index: &mut usize,mut node_tokens:&mut Vec<tokens::Token>,file:String)->Result<value_source::Identifier,parser_error::ParserError>{
-    //Checking if is an identifier
-    if !comprobations::check_if_is_token(tokens::TokenType::Ide,token,tokens,index,&mut node_tokens){
+    let name;
+    //Checking if there is a token
+    if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
         let error=parser_error::ParserError{
-            kind: parser_error::ErrorType::IdentifierExpected,
+            kind: parser_error::ErrorType::IdentifierExpected ,
             line: token.line,
-            file,
+            file:file.clone(),
         };
         return Err(error);
     }
-    //Saving name for identifier
-    let name=token.value.clone();
+    //Checking type
+    match token.kind{
+        tokens::TokenType::Ide { ref value }=>name=value.to_string(),
+        _=>{
+            let error=parser_error::ParserError{
+                kind: parser_error::ErrorType::IdentifierExpected ,
+                line: token.line,
+                file:file.clone(),
+            };
+            return Err(error);
+        }
+    }
     //Checking if the 
     if comprobations::check_if_is_token(tokens::TokenType::OBR,token, tokens, index, &mut node_tokens){
         let source;
@@ -53,25 +64,39 @@ pub fn get_position_array(token:&mut tokens::Token,tokens: &[tokens::Token],inde
         };
         return Err(error);
     }
-    //Checking if is not a number
-    if !matches!(token.kind,tokens::TokenType::Num {.. }){
+    //Checking if is a number
+    if let tokens::TokenType::Num { num_kind } = token.kind{
+        match num_kind{
+            tokens::NumberType::Uint(number)=>return Ok(Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(number)))),
+            tokens::NumberType::Int(number)=>{
+                match usize::try_from(number){
+                    Ok(num) => return Ok(Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(num)))),
+                    Err(_) =>{
+                        let error=parser_error::ParserError{
+                        kind: parser_error::ErrorType::NumberExpected,
+                        line: token.line,
+                        file,
+                    };
+                    return Err(error);}
+                }
+            },
+            tokens::NumberType::Float(_) => {
+                let error=parser_error::ParserError{
+                    kind: parser_error::ErrorType::NumberExpected,
+                    line: token.line,
+                    file,
+                };
+                return Err(error);
+            },
+        }
+    } //The case is not a number
+    else{
         *index-=1;
         //Checking if is an identifiier
         match get_identifier(token, tokens, index, node_tokens,file.clone()){
             Ok(identifier) => return Ok(Box::new(value_source::ValueSource::Identifier(identifier))),
             Err(error) => return Err(error),
         }
-    }
-    //Checking if is a valid number 
-    match token.value.parse::<usize>(){
-        Ok(num) => return Ok(Box::new(value_source::ValueSource::Literal(value::Value::set_as_uint(num)))),
-        Err(_) =>{
-            let error=parser_error::ParserError{
-                kind: parser_error::ErrorType::NumberExpected,
-                line: token.line,
-                file,
-            };
-            return Err(error);}
     }
 }
 
@@ -94,19 +119,24 @@ pub fn get_parameter(token: &mut tokens::Token,tokens: &[tokens::Token],index: &
     };
     //Looking token kind
     match token.kind{
-        tokens::TokenType::Ide=>{},
+        tokens::TokenType::Ide{ref value}=>name=value.to_string(),
         tokens::TokenType::Const=>{
             constant=true;
-            if !comprobations::check_if_is_token(tokens::TokenType::Ide, token, tokens, index, &mut node_tokens){
+            //Checking if there is a token
+            if !comprobations::there_is_a_token(token, tokens, index, &mut node_tokens){
                 return Err(parser_error::ErrorType::IdentifierExpected);
             }
+    //Checking type
+    match token.kind{
+        tokens::TokenType::Ide { ref value }=>name=value.to_string(),
+        _=>return Err(parser_error::ErrorType::IdentifierExpected),
+    }
         },
         _=>{
             return Err(parser_error::ErrorType::IdentifierExpected);
 
         }
     }
-    name=token.value.clone();
     //Checking if there is an colon to enter the type of the variable
     if !comprobations::check_if_is_token(tokens::TokenType::COL,token, tokens, index, &mut node_tokens){
         return Err(parser_error::ErrorType::ColonExpected);
@@ -185,15 +215,15 @@ pub fn get_value_source(token: &mut tokens::Token,tokens: &[tokens::Token],index
         },
         tokens::TokenType::Num{ref num_kind}=>{
             match num_kind{
-                tokens::NumberType::Uint => return Ok(value_source::ValueSource::Literal(value::Value::set_as_uint(token.value.clone().parse::<usize>().unwrap()))),
-                tokens::NumberType::Int => return Ok(value_source::ValueSource::Literal(value::Value::set_as_int(token.value.clone().parse::<i64>().unwrap()))),
-                tokens::NumberType::Float => return Ok(value_source::ValueSource::Literal(value::Value::set_as_float(token.value.clone().parse::<f64>().unwrap()))),
+                tokens::NumberType::Uint(value) => return Ok(value_source::ValueSource::Literal(value::Value::set_as_uint(*value))),
+                tokens::NumberType::Int(value) => return Ok(value_source::ValueSource::Literal(value::Value::set_as_int(*value))),
+                tokens::NumberType::Float(value) => return Ok(value_source::ValueSource::Literal(value::Value::set_as_float(*value))),
             }
         }
-        tokens::TokenType::Str=>{
-            return Ok(value_source::ValueSource::Literal(value::Value::set_as_text(token.value.clone())))
+        tokens::TokenType::Str{ref value}=>{
+            return Ok(value_source::ValueSource::Literal(value::Value::set_as_text(value.to_string())))
         }
-        tokens::TokenType::Ide=>{
+        tokens::TokenType::Ide{..}=>{
             *index-=1;
             //match to get the identifier
             match get_identifier(token, tokens, index, &mut node_tokens,file.clone()){

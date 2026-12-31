@@ -1,88 +1,114 @@
 use crate::structures::tokens;
 use crate::errors::lexer_error;
 
-pub fn tokenize(code: String,file:&String) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {
+pub fn tokenize(code: String,file:&str) -> Result<Vec<tokens::Token>, lexer_error::LexerError> {
     let mut token_list = Vec::new();
-    let chars: Vec<char> = code.chars().collect();
-    let mut index = 0;
-    let mut line = 1;
+    let mut chars = code.chars().peekable();
+    let mut line:u32 = 1;
 
-    while index < chars.len() {
-        let c = chars[index];
-        if c == '\n' { line += 1; index += 1; continue; }
-        if c == ' ' || c == '\r' || c == '\t' { index += 1; continue; }
+    while let Some(&c) = chars.peek() {
+        if c == '\n' {
+            line += 1;
+            chars.next();
+            continue;
+        }
+        if c == ' ' || c == '\r' || c == '\t' {
+            chars.next();
+            continue;
+        }
         if is_invalid_caracter(c) {
             return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidCharacter{car:c}, line ,file:file.clone()});
+                kind: lexer_error::ErrorType::InvalidCharacter { car: c },
+                line,
+                file: file.to_string(),
+            });
         }
-        if is_special_caracter(c, &mut token_list, line) { index += 1; continue; }
+        if is_special_caracter(c, &mut token_list, line) {
+            chars.next();
+            continue;
+        }
         if is_comentery(c) {
-            while index < chars.len() && chars[index] != '\n' { index += 1; }
+            while let Some(&ch) = chars.peek() {
+                if ch == '\n' { break; }
+                chars.next();
+            }
             continue;
         }
         if c == '"' {
             let start_line = line;
-            index += 1;
+            chars.next(); // consumir comilla de apertura
             let mut name = String::new();
-            while index < chars.len() && chars[index] != '"' {
-                if chars[index] == '\\' {
-                    index += 1;
-
-                    if index >= chars.len() {
-                        return Err(lexer_error::LexerError {
-                            kind: lexer_error::ErrorType::UnclosedString,
-                            line: start_line,
-                            file:file.clone(),
-                        });
-                    }
-
-                    match chars[index] {
-                        'n' => name.push('\n'),
-                        't' => name.push('\t'),
-                        '"' => name.push('"'),
-                        '\\' => name.push('\\'),
-                        other => {
+            
+            while let Some(&ch) = chars.peek() {
+                if ch == '"' { break; }
+                
+                if ch == '\\' {
+                    chars.next(); // consumir '\'
+                    match chars.next() {
+                        Some('n') => name.push('\n'),
+                        Some('t') => name.push('\t'),
+                        Some('"') => name.push('"'),
+                        Some('\\') => name.push('\\'),
+                        Some(other) => {
                             name.push('\\');
                             name.push(other);
                         }
+                        None => {
+                            return Err(lexer_error::LexerError {
+                                kind: lexer_error::ErrorType::UnclosedString,
+                                line: start_line,
+                                file: file.to_string(),
+                            });
+                        }
                     }
-                    index+=1;
-                }
-                else{
-                    if chars[index] == '\n' { line += 1; }
-                    name.push(chars[index]);
-                    index += 1;
+                } else {
+                    if ch == '\n' { line += 1; }
+                    name.push(ch);
+                    chars.next();
                 }
             }
-            if index >= chars.len() {
+            
+            // Verificar y consumir la comilla de cierre
+            if chars.next() != Some('"') {
                 return Err(lexer_error::LexerError {
-                    kind: lexer_error::ErrorType::UnclosedString, line: start_line,file:file.clone() });
+                    kind: lexer_error::ErrorType::UnclosedString,
+                    line: start_line,
+                    file: file.to_string(),
+                });
             }
-            index += 1; // cerrar comilla
+            
             token_list.push(tokens::Token {
-                kind: tokens::TokenType::Str, line: start_line, value: name });
+                kind: tokens::TokenType::Str { value: name.into_boxed_str() },
+                line: start_line,
+            });
             continue;
         }
         let mut name = String::new();
-        while index < chars.len() && !is_delimiter(chars[index]) {
-            name.push(chars[index]);
-            index += 1;
+        while let Some(&ch) = chars.peek() {
+            if is_delimiter(ch) { break; }
+            name.push(ch);
+            chars.next();
         }
         match is_number(&mut token_list, &name, line) {
-            Ok(ok) => if ok{continue;},
-            Err(err) => return Err(lexer_error::LexerError{kind: err,line:line,file:file.clone()}),
+            Ok(ok) => if ok { continue; },
+            Err(err) => return Err(lexer_error::LexerError { kind: err, line, file: file.to_string() }),
         }
         if is_keyword(&mut token_list, &name, line) { continue; }
         if contains_invalid_caracter(&name) {
-            return Err(lexer_error::LexerError {
-                kind: lexer_error::ErrorType::InvalidIndentifier{ide: name}, line ,file:file.clone()});
+        return Err(lexer_error::LexerError {
+            kind: lexer_error::ErrorType::InvalidIndentifier { ide: name },
+            line,
+            file: file.to_string(),
+        });
         }
         token_list.push(tokens::Token {
-            kind: tokens::TokenType::Ide, line, value: name });
+            kind: tokens::TokenType::Ide { value: name.into_boxed_str() },
+            line,
+        });
     }
     Ok(token_list)
 }
-fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize)->bool{
+fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: u32)->bool{
     let token_kind=match caracter{
         '('=>tokens::TokenType::OPA,
         ')'=>tokens::TokenType::CPA,
@@ -100,8 +126,7 @@ fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize
     };
     let token = tokens::Token {
         kind: token_kind,
-        line: _line,                    
-        value: String::from(""),
+        line: _line,            
     };
     list.push(token);
     return true;
@@ -109,7 +134,7 @@ fn is_special_caracter(caracter: char,list: &mut Vec<tokens::Token>,_line: usize
 fn is_comentery(car: char)->bool{
     return car=='#';
 }
-fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<bool,lexer_error::ErrorType>{
+fn is_number(list: &mut Vec<tokens::Token>,text: &str,_line: u32)->Result<bool,lexer_error::ErrorType>{
     //Checking if not starts with a number
     if !text.chars().next().is_some_and(|c| c.is_ascii_digit()|| c == '-'){
         return Ok(false);
@@ -118,11 +143,10 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
     if text.ends_with('u'){
         let number = &text[..text.len()-1];
         match number.parse::<usize>(){
-            Ok(_)=>{
+            Ok(num)=>{
                 let token=tokens::Token{
-                    kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Uint },
+                    kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Uint(num) },
                     line:_line,
-                    value:number.to_string()
                 };
                 list.push(token);
                 return Ok(true);
@@ -133,11 +157,10 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
     //Checking if can be a float
     if text.contains('.'){
         match text.parse::<f64>(){
-            Ok(_)=>{
+            Ok(number)=>{
                 let token=tokens::Token{
-                    kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Float },
+                    kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Float(number) },
                     line:_line,
-                    value:text.clone()
                 };
                 list.push(token);
                 return Ok(true);
@@ -146,11 +169,10 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
         }
     }
     match text.parse::<i64>(){
-        Ok(_)=>{
+        Ok(number)=>{
             let token=tokens::Token{
-                kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Int },
+                kind:tokens::TokenType::Num { num_kind: tokens::NumberType::Int(number) },
                 line:_line,
-                value:text.clone()
             };
             list.push(token);
             return Ok(true);
@@ -158,9 +180,9 @@ fn is_number(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->Result<b
         Err(_) => return Err(lexer_error::ErrorType::InvalidNumber{num:text.to_string()}),
     }
 }
-fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
+fn is_keyword(list: &mut Vec<tokens::Token>,text: &str,_line: u32)->bool{
     let token_kind:tokens::TokenType;
-    match text.as_str(){
+    match text{
         "pop"=>token_kind=tokens::TokenType::Pop,
         "push"=>token_kind=tokens::TokenType::Push,
         "print"=>token_kind=tokens::TokenType::Print,
@@ -207,7 +229,6 @@ fn is_keyword(list: &mut Vec<tokens::Token>,text: &String,_line: usize)->bool{
     let token=tokens::Token{
         kind: token_kind,
         line: _line,
-        value: text.clone(),
     };
     list.push(token);
     return true;
@@ -224,7 +245,7 @@ fn is_usefull_special_caracter(caracter: char)->bool{
     ||caracter==' '||caracter=='\n'||caracter=='\r'
     ||caracter=='\t'||caracter=='\"'||caracter==':'||caracter==','||caracter=='.'
 }
-fn contains_invalid_caracter(ide: &String)->bool{
+fn contains_invalid_caracter(ide: &str)->bool{
     for c in ide.chars(){
         if is_invalid_caracter(c){
             return true;
